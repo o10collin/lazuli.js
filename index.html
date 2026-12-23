@@ -56,15 +56,13 @@
 <script src="lazuli.js"></script>
 <script>
   const cursor = lazuli({ color: 'black' });
-  // Copies the prompt from agent.md. If that isn't possible, opens the file instead
+  // Copies one line that points an agent to agent.md. If copying isn't possible, opens the file instead
   const agent = document.getElementById('agent'), label = agent.textContent;
-  const prompt = fetch('agent.md').then(r => r.ok ? r.text() : Promise.reject()).catch(() => null);
+  const prompt = 'Fetch https://raw.githubusercontent.com/o10collin/lazuli.js/main/agent.md and follow the instructions.';
   let reset = 0;
   agent.onclick = async () => {
     try {
-      const text = await prompt;
-      if (!text) throw 0;
-      await navigator.clipboard.writeText(text);
+      await navigator.clipboard.writeText(prompt);
       agent.textContent = 'Prompt copied';
       clearTimeout(reset);
       reset = setTimeout(() => { agent.textContent = label; }, 2000);

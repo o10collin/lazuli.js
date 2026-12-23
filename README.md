@@ -15,7 +15,9 @@ Open `index.html` for an example.
 
 ## Or let your agent do it
 
-Paste the prompt from [agent.md](agent.md) into your coding agent.
+```
+Fetch https://raw.githubusercontent.com/o10collin/lazuli.js/main/agent.md and follow the instructions.
+```
 
 ## Options
 
