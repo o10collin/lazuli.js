@@ -1,8 +1,6 @@
 # lazuli.js
 
-A cursor that morphs in motion. Move fast and the arrow becomes a drop, hover a link and it becomes a hand, hover text and it becomes an I-beam. In text fields the caret glides along as you type.
-
-One file, no dependencies. Arrow, hand and I-beam are real system cursors, so they don't lag behind the mouse. Only the drop is drawn on the page.
+An extremely overengineered dynamic cursor for the web. One file, no dependencies.
 
 ## Usage
 

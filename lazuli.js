@@ -1,4 +1,4 @@
-/*! lazuli.js – a cursor that morphs in motion */
+/*! lazuli.js – an extremely overengineered dynamic cursor for the web */
 (() => {
 const HAND = 'a, button, summary, label, select, [role="button"], input:is([type="button"], [type="submit"], [type="reset"], [type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"])';
 const TEXT = 'p, h1, h2, h3, h4, h5, h6, li, dt, dd, blockquote, figcaption, pre, code, td, th, address';
@@ -7,7 +7,7 @@ const CSS_TEXT = `
 @media (hover: hover) and (pointer: fine) { html { cursor: var(--lazuli, none) !important; } html * { cursor: inherit !important; } }
 .lazuli-drop { position: fixed; left: 0; top: 0; width: 160px; height: 160px; pointer-events: none; z-index: 2147483647; will-change: transform; }
 .lazuli-drop[hidden] { display: none; }
-.lazuli-ring { position: fixed; box-sizing: border-box; border: 0 solid #fff; border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; z-index: 2147483646; }
+.lazuli-ring { position: fixed; box-sizing: border-box; border: 0 solid #fff; border-radius: 50%; transform: translate(-50%, -50%); mix-blend-mode: difference; pointer-events: none; z-index: 2147483646; }
 .lazuli-caret { position: fixed; left: 0; top: 0; z-index: 2147483644; width: 2px; pointer-events: none; will-change: transform; }
 .lazuli-caret[hidden] { display: none; }
 .lazuli-caret i { display: block; width: 100%; height: 100%; border-radius: 1px; }
