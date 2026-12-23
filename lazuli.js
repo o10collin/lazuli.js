@@ -8,18 +8,11 @@ const CSS_TEXT = `
 .lazuli-drop { position: fixed; left: 0; top: 0; width: 160px; height: 160px; pointer-events: none; z-index: 2147483647; will-change: transform; }
 .lazuli-drop[hidden] { display: none; }
 .lazuli-ring { position: fixed; box-sizing: border-box; border: 0 solid #fff; border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; z-index: 2147483646; }
-.lazuli-tip {
-  position: fixed; left: 0; top: 0; z-index: 2147483645; will-change: transform; padding: 2px 7px; border-radius: 7px; pointer-events: none; white-space: nowrap;
-  background: #000; box-shadow: 0 0 0 1px rgba(255, 255, 255, .5), 0 2px 8px rgba(0, 0, 0, .4);
-  color: #fff; font-size: 11px; font-weight: 400; line-height: 15px; letter-spacing: 0; visibility: hidden;
-}
 .lazuli-caret { position: fixed; left: 0; top: 0; z-index: 2147483644; width: 2px; pointer-events: none; will-change: transform; }
 .lazuli-caret[hidden] { display: none; }
 .lazuli-caret i { display: block; width: 100%; height: 100%; border-radius: 1px; }
 .lazuli-mirror { position: fixed; left: 0; top: 0; visibility: hidden; pointer-events: none; }
-[data-lazuli-caret] { caret-color: transparent !important; }
-.lazuli-tip.show { visibility: visible; }
-.lazuli-tip-native .lazuli-tip { visibility: hidden; }`;
+[data-lazuli-caret] { caret-color: transparent !important; }`;
 
 let current = null;
 
@@ -394,7 +387,7 @@ function lazuli(options = {}) {
   let tint = options.color ?? 'white';
   function glyph(x, y, size, d) {
     const a = Math.min(1, arrow), hand = shape.lines * a;
-    const white = tint === 'mix' ? hand : tint === 'white' ? 1 : 0;
+    const white = tint === 'black' ? 0 : 1;
     const body = grey(ramp(white, 0, .65)), rim = grey(1 - ramp(white, .4, 1));
     ctx.save();
     ctx.translate(x, y);
@@ -436,9 +429,9 @@ function lazuli(options = {}) {
   let sharp = 0;
   // Arrow, hand and I-beam are real system cursors, rendered to images: zero latency.
   // 32 px, because browsers reject larger images near the window edge.
-  function pointer(size, tag, a, b, step) {
+  function pointer(size, a, b, step) {
     const wide = a === 'text' || b === 'text', hx = wide ? 12 : 7, hy = wide ? 13 : 4;
-    const W = tag ? hx + tag.x + tag.w + 9 : 32, H = tag ? hy + tag.y + tag.h + 9 : 32;
+    const W = 32, H = 32;
     const keep = [ctx, density, arrow, dir, spine, spineLen, shape], k = sharp;
     arrow = 1;
     const c = document.createElement('canvas');
@@ -446,7 +439,6 @@ function lazuli(options = {}) {
     ctx = c.getContext('2d', { willReadFrequently: true }); density = k;
     ctx.scale(k, k);
     buildSpine(0);
-    if (tag) plate(tag, hx, hy);
     shape = blend(a, b, step / FORM_STEPS);
     glyph(hx, hy, size, 0);
     [ctx, density, arrow, dir, spine, spineLen, shape] = keep;
@@ -456,17 +448,6 @@ function lazuli(options = {}) {
     const f = { pic: c, hx, hy, k, css: `${asSet ? `${asSet}(${url} ${k}x)` : url} ${spot}` };
     img.decode?.().then(() => { f.pic = img; }, () => {});
     return f;
-  }
-  function plate({ text, font, x, y, w, h }, hx, hy) {
-    const box = grow => { ctx.beginPath(); ctx.roundRect(hx + x - grow, hy + y - grow, w + 2 * grow, h + 2 * grow, 7 + grow); };
-    ctx.save();
-    ctx.shadowColor = 'rgba(0,0,0,.4)'; ctx.shadowBlur = 8 * density; ctx.shadowOffsetY = 2 * density;
-    ctx.fillStyle = '#000'; box(0); ctx.fill();
-    ctx.restore();
-    ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,255,255,.5)'; box(.5); ctx.stroke();
-    ctx.fillStyle = '#fff'; ctx.font = font; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-    const m = ctx.measureText(text);
-    ctx.fillText(text, hx + x + w / 2, hy + y + (h + m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2);
   }
   let cache = {}, ready = [], queue = [];
   const crisp = () => Math.max(1, Math.ceil(devicePixelRatio || 1));
@@ -492,13 +473,13 @@ function lazuli(options = {}) {
     return { pic: air, hx, hy, k };
   }
 
-  function native(down, t, a, b, step) {
+  function native(down, a, b, step) {
     if (step >= FORM_STEPS) { a = b; step = 0; }
     if (step <= 0) { b = a; step = 0; }
     if (a > b) { [a, b] = [b, a]; step = FORM_STEPS - step; }
     const k = crisp();
     if (k !== sharp) { sharp = k; cache = {}; ready = []; }
-    return cache[[down, a, b, step, t ? t.text : ''].join('|')] ||= pointer(1 - PRESS * down / PRESS_STEPS, t, a, b, step);
+    return cache[[down, a, b, step].join('|')] ||= pointer(1 - PRESS * down / PRESS_STEPS, a, b, step);
   }
 
   const idle = window.requestIdleCallback || (f => setTimeout(() => f({ timeRemaining: () => 4 }), 30));
@@ -508,18 +489,15 @@ function lazuli(options = {}) {
     do { const job = queue.shift(); if (job) native(...job); } while (queue.length && time.timeRemaining() > 2 && performance.now() < until);
     if (queue.length) idle(work);
   }
-  function plan(t, pairs) {
+  function plan(pairs) {
     if (!queue.length) idle(work);
-    for (const [a, b] of pairs) for (let i = 0; i <= FORM_STEPS; i++) queue.push([0, t, a, b, i]);
-    for (const f of new Set(pairs.flat())) for (let i = -1; i <= PRESS_STEPS + 1; i++) queue.push([i, t, f, f, 0]);
+    for (const [a, b] of pairs) for (let i = 0; i <= FORM_STEPS; i++) queue.push([0, a, b, i]);
+    for (const f of new Set(pairs.flat())) for (let i = -1; i <= PRESS_STEPS + 1; i++) queue.push([i, f, f, 0]);
   }
-  const tips = new Map();
   function planAll() {
-    plan(null, [['arrow', 'hand'], ['arrow', 'text'], ['hand', 'text']]);
-    for (const t of tips.values()) plan(t, [['arrow', 'hand'], ['text', 'hand']]);
+    plan([['arrow', 'hand'], ['arrow', 'text'], ['hand', 'text']]);
   }
   planAll();
-  let tag = null;
   // With the mouse at rest, Chrome swaps the cursor only every 20 ms. A tiny layout
   // change makes it look again on every frame.
   const nudge = add('i', '');
@@ -530,7 +508,7 @@ function lazuli(options = {}) {
     const down = Math.max(-1, Math.min(PRESS_STEPS + 1, Math.round(press * PRESS_STEPS))) || 0;
 
     const drop = flying || Math.abs(arrow - 1) > .015 || Math.abs(arrowV) > 1 || down && pos < 1;
-    const f = drop ? flight(d) : native(down, tag, from, form, Math.round(pos * FORM_STEPS)), css = f.css || 'none';
+    const f = drop ? flight(d) : native(down, from, form, Math.round(pos * FORM_STEPS)), css = f.css || 'none';
     if (css !== shown) {
       if (shown === 'none') linger = 3;
       shown = css;
@@ -540,7 +518,6 @@ function lazuli(options = {}) {
     canvas.hidden = !visible || css !== 'none' && linger <= 0;
     if (!canvas.hidden) blit(f);
     if (css !== 'none' && linger > 0) linger--;
-    document.documentElement.classList.toggle('lazuli-tip-native', !!tag);
   }
 
   function frame(now) {
@@ -616,52 +593,6 @@ function lazuli(options = {}) {
     if (e.pointerType === 'mouse') { visible = false; wake(); }
   });
   on(window, 'resize', resize);
-
-  // ---- Tooltips: any element with data-tip ----
-  // Usually part of the cursor image, so they stick to it without lag. While flying, at the
-  // window edge and for keyboard focus the page shows them itself.
-  const DX = 15, DY = 15, EDGE = 8;
-  const tip = add('div', 'lazuli-tip');
-  const font = (c => `${c.fontWeight} ${c.fontSize} ${c.fontFamily}`)(getComputedStyle(tip));
-  let owner = null, label = null, tw = 0, th = 0, byMouse = false, fontReady = false;
-  const measure = text => { tip.textContent = text; tw = tip.offsetWidth; th = tip.offsetHeight; return { text, font, x: DX, y: DY, w: tw, h: th }; };
-  function attach(t) { if (t !== tag) { tag = t; wake(); } }
-  function hideTip() { owner = null; tip.classList.remove('show'); attach(null); }
-  function showTip(el, x, y, mouse) {
-    byMouse = mouse;
-    if (el !== owner || label.text !== el.dataset.tip) { owner = el; label = measure(el.dataset.tip); }
-    const left = x + DX + tw > innerWidth - EDGE ? Math.max(EDGE, x - tw - 6) : x + DX;
-    const top = y + DY + th > innerHeight - EDGE ? y - th - 6 : y + DY;
-    tip.style.transform = `translate3d(${left}px, ${top}px, 0)`;
-    tip.classList.add('show');
-    const fits = x >= 12 && y >= 13 && x + DX + tw + 10 < innerWidth && y + DY + th + 10 < innerHeight && DX + tw + 21 <= 128;
-    attach(mouse && fontReady && fits ? label : null);
-  }
-  const tipped = t => t.closest?.('[data-tip]') || null;
-  on(window, 'pointermove', e => {
-    if (e.pointerType !== 'mouse') return;
-    const el = tipped(e.target);
-    if (el) showTip(el, e.clientX, e.clientY, true); else if (owner) hideTip();
-  }, { passive: true });
-  on(document.documentElement, 'pointerleave', hideTip);
-  on(window, 'focusin', e => {
-    const el = tipped(e.target);
-    if (!el || !el.matches(':focus-visible')) return;
-    const q = el.getBoundingClientRect();
-    hideTip();
-    showTip(el, q.left + q.width / 2 - DX, q.bottom - DY + 6, false);
-  });
-  on(window, 'focusout', () => { if (!byMouse) hideTip(); });
-  document.fonts.load(font).catch(() => {}).then(() => {
-    if (dead) return;
-    for (const text of new Set([...document.querySelectorAll('[data-tip]')].map(el => el.dataset.tip))) {
-      const t = measure(text);
-      tips.set(text, t);
-      plan(t, [['arrow', 'hand'], ['text', 'hand']]);
-    }
-    owner = null;
-    fontReady = true;
-  });
 
   // ---- Text caret: glides to its new place instead of jumping ----
   // The native caret is made transparent and redrawn on top. Fields that don't reveal their caret
@@ -786,7 +717,7 @@ function lazuli(options = {}) {
   resize();
 
   return current = {
-    /** 'white', 'black' or 'mix' (black arrow, white hand) */
+    /** 'white' or 'black' */
     get color() { return tint; },
     set color(value) { tint = value; cache = {}; ready = []; queue = []; planAll(); wake(); },
     destroy() {
@@ -795,7 +726,6 @@ function lazuli(options = {}) {
       off.abort();
       for (const el of added) el.remove();
       document.documentElement.style.removeProperty('--lazuli');
-      document.documentElement.classList.remove('lazuli-tip-native');
       if (current === this) current = null;
     },
   };

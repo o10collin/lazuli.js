@@ -19,7 +19,7 @@ Open `index.html` for an example.
 
 ```js
 const cursor = lazuli({
-  color: 'white',      // 'white', 'black' or 'mix' (black arrow, white hand)
+  color: 'white',      // 'white' or 'black'
   hand: 'a, button',   // selector for the hand
   text: 'p, h1',       // selector for the I-beam
   ring: true,          // ring on click
@@ -31,14 +31,6 @@ cursor.destroy();       // back to the normal cursor
 ```
 
 All options are optional. Without `hand` and `text`, common links, controls and text elements are covered. Text fields always get the I-beam.
-
-## Tooltips
-
-```html
-<button data-tip="Hello!">Hover me</button>
-```
-
-The tooltip sticks to the cursor and also shows on keyboard focus.
 
 ## Caret
 
