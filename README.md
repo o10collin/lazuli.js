@@ -1,6 +1,6 @@
 # lazuli.js
 
-An extremely overengineered dynamic cursor for the web. One file, no dependencies.
+The overengineered cursor nobody asked for. One file, no dependencies.
 
 ## Usage
 
@@ -12,6 +12,10 @@ Put `lazuli.js` next to your page and add this at the end of `<body>`:
 ```
 
 Open `index.html` for an example.
+
+## Or let your agent do it
+
+Paste the prompt from [agent.md](agent.md) into your coding agent.
 
 ## Options
 

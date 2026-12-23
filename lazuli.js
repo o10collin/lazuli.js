@@ -1,4 +1,4 @@
-/*! lazuli.js – an extremely overengineered dynamic cursor for the web */
+/*! lazuli.js – the overengineered cursor nobody asked for. https://github.com/o10collin/lazuli.js */
 (() => {
 const HAND = 'a, button, summary, label, select, [role="button"], input:is([type="button"], [type="submit"], [type="reset"], [type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"])';
 const TEXT = 'p, h1, h2, h3, h4, h5, h6, li, dt, dd, blockquote, figcaption, pre, code, td, th, address';
