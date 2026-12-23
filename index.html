@@ -6,74 +6,314 @@
 <title>lazuli.js</title>
 <meta name="description" content="The overengineered cursor nobody asked for.">
 <style>
-  :root { color-scheme: light; --ink: #111; --soft: #6e6e73; --blue: #1f45c4; }
+  :root { color-scheme: light; --ink: #111; --soft: #6a6a6a; --tile: #f4f4f4; --line: #e4e4e4; }
   * { box-sizing: border-box; margin: 0; }
-  body { min-height: 100svh; display: flex; flex-direction: column; gap: 64px; padding: clamp(24px, 4vw, 48px); background: #fff; color: var(--ink); font: 16px/1.5 system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
-  header, footer { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
-  h1 { font-size: 16px; font-weight: 600; }
-  a { color: var(--blue); text-decoration-thickness: from-font; text-underline-offset: .14em; }
-  main { flex: 1; display: grid; align-content: center; gap: .7em; font-size: clamp(36px, 7vw, 88px); font-weight: 500; line-height: 1.06; letter-spacing: -.04em; }
-  main p { width: fit-content; max-width: 13em; text-wrap: balance; }
-  textarea { display: block; width: 100%; height: 2.6em; padding: 0; border: 0; outline: 0; resize: none; background: none; color: inherit; caret-color: var(--blue); font: inherit; font-size: clamp(22px, 2.6vw, 32px); line-height: 1.3; letter-spacing: -.02em; }
-  textarea::placeholder { color: #8a8a8f; opacity: 1; }
-  .agent { display: flex; align-items: center; gap: 20px; font-size: 16px; font-weight: 400; line-height: 1.5; letter-spacing: 0; }
-  #agent { min-width: 152px; height: 48px; padding: 0 20px; border: 0; border-radius: 12px; background: var(--ink); color: #fff; font: inherit; font-weight: 500; transition: transform .12s ease-out; }
-  #agent:active { transform: scale(.97); }
-  #agent:focus-visible { border-radius: 12px; }
-  code { color: var(--soft); font: 13px/1.7 ui-monospace, monospace; white-space: pre; }
-  .colors { display: flex; gap: 4px; margin: -8px; }
-  .colors button { width: 40px; height: 40px; padding: 10px; border: 0; border-radius: 50%; background: none; }
-  .colors button::before { content: ""; display: block; width: 20px; height: 20px; border-radius: 50%; background: var(--fill); box-shadow: 0 0 0 1px #8a8a8f; }
-  .colors button[aria-pressed="true"]::before { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--blue); }
-  a:focus-visible, button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; border-radius: 4px; }
-  @media (max-width: 480px) { footer { align-items: flex-end; } code { font-size: 11px; } }
+  body { background: #fff; color: var(--ink); font: 15px/1.5 system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  .wrap { width: min(100% - 40px, 960px); margin-inline: auto; }
+  header { display: flex; align-items: center; gap: 20px; padding: 28px 0; }
+  header b { margin-right: auto; font-weight: 600; }
+  a { color: var(--soft); text-decoration: none; border-radius: 4px; transition: color .15s ease-out; }
+  @media (hover: hover) { a:hover { color: var(--ink); } }
+  .intro { display: grid; justify-items: center; gap: 28px; padding: 112px 0 96px; text-align: center; }
+  h1, h2 { max-width: 14em; font-size: clamp(30px, 4.4vw, 42px); font-weight: 600; line-height: 1.15; letter-spacing: -.03em; text-wrap: balance; }
+  h2 { font-size: 26px; letter-spacing: -.02em; }
+  .buttons { display: flex; justify-content: center; gap: 8px; }
+  button { min-width: 132px; height: 42px; padding: 0 18px; border: 0; border-radius: 11px; background: var(--ink); color: #fff; font: inherit; font-weight: 500; transition: transform .12s ease-out, background .15s ease-out; }
+  button.second { background: var(--tile); color: var(--ink); }
+  button:active { transform: scale(.97); }
+  @media (hover: hover) { button:hover { background: #333; } button.second:hover { background: #eaeaea; } }
+  #switch { position: relative; min-width: 0; width: 46px; height: 26px; padding: 0; border-radius: 13px; background: #dcdcdc; }
+  #switch::before { content: ''; position: absolute; inset: -9px; }
+  #switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #111; transition: transform .2s cubic-bezier(.2, .8, .2, 1), background .2s ease-out; }
+  #switch[aria-checked="true"] { background: #48484a; }
+  #switch[aria-checked="true"]::after { background: #fff; transform: translateX(20px); }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+  .tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+  .tile { position: relative; grid-column: span 3; height: 300px; overflow: hidden; border-radius: 20px; background: var(--tile); }
+  .tile canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .wide { grid-column: span 4; height: 360px; }
+  .slim { grid-column: span 2; height: 360px; }
+  .full { grid-column: span 6; }
+  .name { position: absolute; top: 18px; left: 22px; color: var(--soft); font-size: 14px; pointer-events: none; }
+
+  .full { height: 380px; }
+  .split i { position: absolute; inset: 0 0 0 50%; }
+
+  .outro { display: grid; justify-items: center; gap: 24px; padding: 128px 0; text-align: center; }
+
+  @media (max-width: 700px) {
+    .intro { padding: 72px 0 64px; }
+    .tile { grid-column: span 6; height: 260px; }
+    .full { height: 300px; }
+    .wide { height: 320px; }
+    .outro { padding: 88px 0 96px; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .intro > *, .tiles { animation: rise .7s cubic-bezier(.2, .8, .2, 1) backwards; }
+    .intro > :nth-child(2) { animation-delay: .07s; }
+    .tiles { animation-delay: .14s; }
+    @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+  }
+  ::selection { background: var(--ink); color: #fff; }
 </style>
 </head>
 <body>
-<header>
-  <h1>lazuli.js</h1>
-  <a href="https://github.com/o10collin/lazuli.js">GitHub</a>
-</header>
+<div class="wrap">
+  <header><b>lazuli.js</b><a href="https://github.com/o10collin/lazuli.js">GitHub</a><button type="button" role="switch" id="switch" aria-checked="true" aria-label="White cursor"></button></header>
 
-<main>
-  <p>The overengineered cursor nobody asked for.</p>
-  <div class="agent">
-    <button type="button" id="agent" aria-live="polite">Copy prompt</button>
-    <a href="https://github.com/o10collin/lazuli.js/blob/main/agent.md">agent.md</a>
-  </div>
-  <textarea placeholder="Type something" aria-label="Type something" spellcheck="false"></textarea>
-</main>
+  <main>
+    <section class="intro">
+      <h1>The overengineered cursor nobody asked for.</h1>
+      <div class="buttons">
+        <button type="button" data-copy="prompt" aria-live="polite">Copy prompt</button>
+        <button type="button" data-copy="js" class="second" aria-live="polite">Copy JS</button>
+      </div>
+    </section>
 
-<footer>
-  <code>&lt;script src="lazuli.js"&gt;&lt;/script&gt;
-&lt;script&gt;lazuli()&lt;/script&gt;</code>
-  <div class="colors" role="group" aria-label="Cursor color">
-    <button type="button" data-color="black" aria-label="Black" aria-pressed="true" style="--fill: #000"></button>
-    <button type="button" data-color="white" aria-label="White" aria-pressed="false" style="--fill: #fff"></button>
-  </div>
-</footer>
+    <section class="tiles">
+      <div class="tile wide"><canvas id="orbit" aria-hidden="true"></canvas><span class="name">Motion</span></div>
+      <div class="tile slim"><canvas id="morph" aria-hidden="true"></canvas><span class="name">Morph</span></div>
+      <div class="tile full"><canvas id="design" aria-hidden="true"></canvas><span class="name">Design</span></div>
+      <div class="tile"><canvas id="click" aria-hidden="true"></canvas><span class="name">Click</span></div>
+      <div class="tile split"><canvas id="color" aria-hidden="true"></canvas><span class="name">Color</span><i data-cursor="white"></i></div>
+    </section>
+
+    <section class="outro">
+      <h2>Still, nobody asked.</h2>
+      <div class="buttons">
+        <button type="button" data-copy="prompt" aria-live="polite">Copy prompt</button>
+        <button type="button" data-copy="js" class="second" aria-live="polite">Copy JS</button>
+      </div>
+    </section>
+  </main>
+</div>
 
 <script src="lazuli.js"></script>
 <script>
-  const cursor = lazuli({ color: 'black' });
-  // Copies one line that points an agent to agent.md. If copying isn't possible, opens the file instead
-  const agent = document.getElementById('agent'), label = agent.textContent;
-  const prompt = 'Fetch https://raw.githubusercontent.com/o10collin/lazuli.js/main/agent.md and follow the instructions.';
-  let reset = 0;
-  agent.onclick = async () => {
-    try {
-      await navigator.clipboard.writeText(prompt);
-      agent.textContent = 'Prompt copied';
-      clearTimeout(reset);
-      reset = setTimeout(() => { agent.textContent = label; }, 2000);
-    } catch { location.href = agent.nextElementSibling.href; }
+  const cursor = lazuli({ color: 'white' });
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const mouse = { x: -999, y: -999, seen: false };
+  const TAU = Math.PI * 2;
+
+  // The switch at the top right. The cursors in the boxes follow it too
+  let chosen = 'white';
+  const puppets = [], act = options => { const p = cursor.actor({ color: chosen, ...options }); puppets.push(p); return p; };
+  document.getElementById('switch').onclick = e => {
+    chosen = chosen === 'black' ? 'white' : 'black';
+    e.currentTarget.setAttribute('aria-checked', chosen === 'white');
+    cursor.color = chosen;
+    for (const p of puppets) p.color = chosen;
   };
 
-  const colors = document.querySelectorAll('[data-color]');
-  for (const button of colors) button.onclick = () => {
-    cursor.color = button.dataset.color;
-    for (const b of colors) b.setAttribute('aria-pressed', b === button);
+  // On the dark half of Color the cursor is always white
+  const tint = () => {
+    const el = mouse.seen && document.elementFromPoint(mouse.x, mouse.y);
+    if (el) cursor.color = el.closest('[data-cursor]')?.dataset.cursor ?? chosen;
   };
+  addEventListener('pointermove', e => {
+    mouse.x = e.clientX; mouse.y = e.clientY; mouse.seen = true;
+    tint();
+  }, { passive: true });
+  addEventListener('scroll', tint, { passive: true });
+  document.documentElement.addEventListener('pointerleave', () => { mouse.x = mouse.y = -999; mouse.seen = false; });
+
+  // Copy buttons. If copying isn't possible, they open the file instead
+  function copies(kind, done, url, text) {
+    for (const button of document.querySelectorAll(`[data-copy="${kind}"]`)) {
+      const label = button.textContent;
+      let reset = 0;
+      button.onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(text);
+          button.textContent = done;
+          clearTimeout(reset);
+          reset = setTimeout(() => { button.textContent = label; }, 2000);
+        } catch { location.href = url; }
+      };
+    }
+  }
+  const guide = 'https://raw.githubusercontent.com/o10collin/lazuli.js/main/agent.md';
+  const cdn = 'https://cdn.jsdelivr.net/gh/o10collin/lazuli.js@1.0.0/lazuli.js';
+  copies('prompt', 'Prompt copied', guide, `Fetch ${guide} and follow the instructions.`);
+  copies('js', 'JS copied', cdn, `<script src="${cdn}"><\/script>\n<script>lazuli()<\/script>`);
+
+  // Every tile draws only while it is on screen
+  function tile(id, setup) {
+    const canvas = document.getElementById(id), ctx = canvas.getContext('2d'), view = { W: 0, H: 0 };
+    let seen = false, running = false, last = 0;
+    const draw = setup(canvas, ctx, view);
+    function resize() {
+      const k = Math.min(2, devicePixelRatio || 1);
+      view.W = canvas.clientWidth; view.H = canvas.clientHeight;
+      canvas.width = view.W * k; canvas.height = view.H * k;
+      ctx.setTransform(k, 0, 0, k, 0, 0);
+      view.resized?.();
+    }
+    function frame(now) {
+      if (!seen) { running = false; return; }
+      const dt = Math.min(.033, Math.max(0, now - last) / 1000);
+      last = now;
+      ctx.clearRect(0, 0, view.W, view.H);
+      draw(dt, now / 1000);
+      requestAnimationFrame(frame);
+    }
+    new ResizeObserver(resize).observe(canvas);
+    new IntersectionObserver(([e]) => {
+      seen = e.isIntersecting;
+      if (seen && !running) { running = true; last = performance.now(); requestAnimationFrame(frame); }
+    }).observe(canvas);
+    resize();
+  }
+  // The real cursor on an endless eight. Slow in the bends, so it is an arrow there
+  tile('orbit', (canvas, ctx, view) => {
+    const ZOOM = 2, puppet = act({ zoom: ZOOM });
+    let a = Math.PI / 2;
+    const at = q => [view.W / 2 + Math.sin(q) * Math.min(view.W * .34, 230), view.H / 2 + 8 + Math.sin(2 * q) * view.H * .2];
+    const pace = q => 85 + 830 * Math.abs(Math.cos(q)) ** 2.4;
+    const after = (q, time) => { const [x, y] = at(q), [u, v] = at(q + .001); return q + pace(q) * ZOOM * time / (Math.hypot(u - x, v - y) / .001); };
+    let drop = false;
+    return dt => {
+      const track = new Path2D();
+      for (let i = 0; i <= 120; i++) track.lineTo(...at(i / 120 * TAU));
+      ctx.lineWidth = 1; ctx.strokeStyle = '#dcdcdc'; ctx.stroke(track);
+      if (!calm) a = after(a, dt);
+      // The way is known, so the change starts a bit ahead and is done right when the pace changes
+      let ahead = a;
+      for (let i = 0; i < 6; i++) ahead = after(ahead, (drop ? .13 : .05) / 6);
+      drop = !calm && pace(ahead) > 330;
+      const [X, Y] = at(a);
+      puppet.move(X / ZOOM, Y / ZOOM, dt, 'arrow', false, drop);
+      puppet.draw(ctx, X - 4 * ZOOM, Y - 6 * ZOOM);
+    };
+  });
+
+  // The real outlines, centered on their own middle
+  function outline(a, b, p) {
+    const o = cursor.outline(a, b, p), xs = o.map(q => q[0]), ys = o.map(q => q[1]);
+    const l = Math.min(...xs), r = Math.max(...xs), t = Math.min(...ys), d = Math.max(...ys);
+    return { points: o.map(([x, y]) => [x - (l + r) / 2, y - (t + d) / 2]), w: r - l, h: d - t, mid: [(l + r) / 2, (t + d) / 2] };
+  }
+
+  // The ring of a click, same size and timing as in the library
+  function ring(ctx, x, y, since, zoom) {
+    const p = since / .48;
+    if (p < 0 || p >= 1) return;
+    const e = 1 - (1 - p) ** 3, size = (4.3 + 30.6 * e) * zoom, rim = (3 - 1.8 * e) * zoom;
+    ctx.globalAlpha = .9 * (1 - e); ctx.lineWidth = rim; ctx.strokeStyle = '#111';
+    ctx.beginPath(); ctx.arc(x, y, Math.max(.1, (size - rim) / 2), 0, TAU); ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+
+  // The real cursor visits a button and a text and changes on the way, so it is done when it gets there
+  tile('morph', (canvas, ctx, view) => {
+    const ZOOM = 2.4, puppet = act({ zoom: ZOOM });
+    const LEG = 1.3, GO = .45;
+    return (dt, t) => {
+      const cx = view.W / 2, cy = view.H / 2 + 8, bw = 124, bh = 46, by = cy - 62, ty = cy + 56;
+      const stops = [[cx + 78, cy - 4], [cx + 22, by + 6], [cx - 4, ty]];
+      const c = calm ? 1 : t / LEG % 3, i = Math.floor(c), f = Math.min(1, (c - i) * LEG / GO), p = f * f * f * (f * (6 * f - 15) + 10);
+      const from = stops[(i + 2) % 3], to = stops[i], x = from[0] + (to[0] - from[0]) * p, y = from[1] + (to[1] - from[1]) * p;
+      ctx.font = '600 30px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const button = Math.abs(x - cx) < bw / 2 && Math.abs(y - by) < bh / 2;
+      const since = (c - i) * LEG, shape = ['arrow', 'hand', 'text'][since > .06 || calm ? i : (i + 2) % 3], down = i > 0 && since > .7 && since < .82;
+      ctx.fillStyle = '#c9c9c9'; ctx.fillText('Text', cx, ty);
+      ctx.fillStyle = button ? '#d2d2d2' : '#dedede'; ctx.beginPath();
+      const s = down && button ? .97 : 1;
+      ctx.roundRect(cx - bw / 2 * s, by - bh / 2 * s, bw * s, bh * s, 12); ctx.fill();
+      if (i > 0 && !calm) ring(ctx, x, y, since - .7, ZOOM);
+      puppet.move(x / ZOOM, y / ZOOM, dt, shape, down);
+      puppet.draw(ctx, x, y);
+    };
+  });
+
+  // Construction drawing with the anchor points and handles the shapes are really drawn with
+  const DRAWN = {
+    arrow: { nodes: [[0, 1.81], [1.28, 1.28], [8.56, 8.56], [7.71, 10.61], [6.53, 10.61], [6.11, 11.23], [7.48, 14.52], [6.83, 16.09], [6.55, 16.21], [4.98, 15.56], [3.62, 12.26], [2.88, 12.12], [2.05, 12.95], [0, 12.1]], handles: [] },
+    hand: read('M-1.35 1.5C-1.5 .5 -.85 0 0 0C.8 0 1.25 .4 1.5 1.2L2.75 5.2C2.9 4.5 3.4 4.1 4.1 4.1C4.9 4.1 5.4 4.5 5.6 5.3C5.8 4.7 6.3 4.35 7 4.35C7.8 4.35 8.3 4.9 8.5 5.8C8.8 5.4 9.2 5.2 9.7 5.2C10.6 5.2 11.1 5.8 11.1 6.8V8.2C11.1 10.2 10.2 11.2 9.4 12.6C9 13.3 8.9 13.7 8.9 14.5C8.9 15.3 8.5 15.7 7.7 15.7H2.8C2 15.7 1.6 15.4 1.4 14.7C1.2 13.9 .7 13.4 .1 12.7L-4.2 8.4C-4.9 7.6 -4.6 6.6 -3.8 6.2C-3.1 5.9 -2.5 6.2 -1.9 6.7L-.1 8.1Z'),
+    text: read('M0 -7.5C.7 -8.5 1.8 -8.95 3.2 -8.95A.95 .95 0 0 1 3.2 -7.05C1.6 -7.05 .95 -6.5 .95 -5.4V5.4C.95 6.5 1.6 7.05 3.2 7.05A.95 .95 0 0 1 3.2 8.95C1.8 8.95 .7 8.5 0 7.5C-.7 8.5 -1.8 8.95 -3.2 8.95A.95 .95 0 0 1 -3.2 7.05C-1.6 7.05 -.95 6.5 -.95 5.4V-5.4C-.95 -6.5 -1.6 -7.05 -3.2 -7.05A.95 .95 0 0 1 -3.2 -8.95C-1.8 -8.95 -.7 -8.5 0 -7.5Z'),
+  };
+  const RIM = 1.3;                          // width of the border in the library
+  function read(d) {
+    const nodes = [], handles = [];
+    let x = 0, y = 0;
+    for (const [, c, rest] of d.matchAll(/([MLHVCAZ])([^MLHVCAZ]*)/g)) {
+      const n = (rest.match(/-?\d*\.?\d+/g) || []).map(Number), from = [x, y];
+      if (c === 'Z') continue;
+      if (c === 'H') x = n[0]; else if (c === 'V') y = n[0]; else [x, y] = n.slice(-2);
+      if (c === 'C') handles.push([from, [n[0], n[1]]], [[x, y], [n[2], n[3]]]);
+      if (!nodes.some(q => q[0] === x && q[1] === y)) nodes.push([x, y]);
+    }
+    return { d, nodes, handles };
+  }
+  tile('design', (canvas, ctx, view) => {
+    const shapes = Object.entries(DRAWN).map(([name, drawn]) => ({ name, ...outline(name, name, 1), ...drawn }));
+    const line = (...p) => { ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(p[2], p[3]); ctx.stroke(); };
+    // The real cursor in large, drawn once per color and size
+    const pictures = {};
+    let made = '';
+    function picture(name, scale) {
+      const k = canvas.width / view.W, now = `${chosen} ${scale} ${k}`;
+      if (made !== now) {
+        made = now;
+        for (const o of shapes) {
+          const c = pictures[o.name] = document.createElement('canvas'), to = c.getContext('2d'), a = cursor.actor({ color: chosen, zoom: scale });
+          c.width = 56 * scale * k; c.height = 64 * scale * k;
+          to.scale(k, k);
+          for (let i = 0; i < 90; i++) a.move(0, 0, .016, o.name, false, false);
+          a.draw(to, 24 * scale, 26 * scale);
+        }
+      }
+      return pictures[name];
+    }
+    return () => {
+      const col = view.W / 3, scale = Math.min(11, col * .8 / 20), cy = view.H / 2 + 10, big = scale > 6;
+      shapes.forEach((o, i) => {
+        const cx = col * (i + .5), w = (o.w / 2 + RIM) * scale, h = (o.h / 2 + RIM) * scale, out = scale * 3;
+        const at = ([x, y]) => [cx + (x - o.mid[0]) * scale, cy + (y - o.mid[1]) * scale];
+        ctx.lineWidth = 1; ctx.strokeStyle = '#d4d4d4';
+        for (const x of [cx - w, cx + w]) line(x, cy - h - out, x, cy + h + out);
+        for (const y of [cy - h, cy + h]) line(cx - w - out, y, cx + w + out, y);
+        ctx.setLineDash([3, 5]); line(cx, cy - h - out, cx, cy + h + out); line(cx - w - out, cy, cx + w + out, cy); ctx.setLineDash([]);
+        ctx.drawImage(picture(o.name, scale), at([0, 0])[0] - 24 * scale, at([0, 0])[1] - 26 * scale, 56 * scale, 64 * scale);
+        ctx.lineWidth = 1;
+        if (big) for (const [a, b] of o.handles) {
+          ctx.strokeStyle = '#9a9a9a'; line(...at(a), ...at(b));
+          ctx.fillStyle = '#9a9a9a'; ctx.beginPath(); ctx.arc(...at(b), 1.75, 0, TAU); ctx.fill();
+        }
+        const q = big ? 2.25 : 1.5;
+        ctx.fillStyle = '#fff'; ctx.strokeStyle = '#111';
+        for (const n of o.nodes) { const [x, y] = at(n); ctx.fillRect(x - q, y - q, q * 2, q * 2); ctx.strokeRect(x - q, y - q, q * 2, q * 2); }
+      });
+    };
+  });
+
+  tile('color', (canvas, ctx, view) => {
+    const still = document.createElement('canvas'), pair = ['black', 'white'].map(color => cursor.actor({ color, zoom: 4 }));
+    let drawn = '';
+    return () => {                             // never changes, so one drawing is enough
+      if (drawn !== `${canvas.width} ${canvas.height}`) {
+        drawn = `${canvas.width} ${canvas.height}`;
+        still.width = canvas.width; still.height = canvas.height;
+        const to = still.getContext('2d');
+        to.scale(canvas.width / view.W, canvas.height / view.H);
+        to.fillStyle = '#48484a'; to.fillRect(view.W / 2, 0, view.W / 2, view.H);
+        pair.forEach((p, i) => p.draw(to, view.W * (.25 + i * .5) - 20, view.H / 2 - 32));
+      }
+      ctx.drawImage(still, 0, 0, view.W, view.H);
+    };
+  });
+
+  // The real cursor clicks, with the same ring as in the library
+  tile('click', (canvas, ctx, view) => {
+    const ZOOM = 4, EVERY = 1.5, puppet = act({ zoom: ZOOM });
+    return (dt, t) => {
+      const x = view.W / 2 - 20, y = view.H / 2 - 32, since = calm ? .16 : t % EVERY;
+      ring(ctx, x, y, since, ZOOM);
+      puppet.move(x / ZOOM, y / ZOOM, dt, 'arrow', !calm && since < .13);
+      puppet.draw(ctx, x, y);
+    };
+  });
 </script>
 </body>
 </html>

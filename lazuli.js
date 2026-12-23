@@ -1,4 +1,4 @@
-/*! lazuli.js – the overengineered cursor nobody asked for. https://github.com/o10collin/lazuli.js */
+/*! lazuli.js 1.0.0 – the overengineered cursor nobody asked for. https://github.com/o10collin/lazuli.js */
 (() => {
 const HAND = 'a, button, summary, label, select, [role="button"], input:is([type="button"], [type="submit"], [type="reset"], [type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"])';
 const TEXT = 'p, h1, h2, h3, h4, h5, h6, li, dt, dd, blockquote, figcaption, pre, code, td, th, address';
@@ -6,7 +6,6 @@ const FIELD = 'input, textarea, [contenteditable=""], [contenteditable="true"]';
 const CSS_TEXT = `
 @media (hover: hover) and (pointer: fine) { html { cursor: var(--lazuli, none) !important; } html * { cursor: inherit !important; } }
 .lazuli-drop { position: fixed; left: 0; top: 0; width: 160px; height: 160px; pointer-events: none; z-index: 2147483647; will-change: transform; }
-.lazuli-drop[hidden] { display: none; }
 .lazuli-ring { position: fixed; box-sizing: border-box; border: 0 solid #fff; border-radius: 50%; transform: translate(-50%, -50%); mix-blend-mode: difference; pointer-events: none; z-index: 2147483646; }
 .lazuli-caret { position: fixed; left: 0; top: 0; z-index: 2147483644; width: 2px; pointer-events: none; will-change: transform; }
 .lazuli-caret[hidden] { display: none; }
@@ -121,7 +120,8 @@ function lazuli(options = {}) {
   const HAND_ON = options.hand ?? HAND;
   const TEXT_ON = options.text ?? TEXT;
 
-  // Precomputed outlines. Computing them from the paths takes about a second.
+  // Precomputed cursor shapes. The long strings hold no code, only the outline points of hand, I-beam and bar:
+  // x and y as 16-bit integers in 1/1000 px, Base64 encoded. Computing them from the paths takes about a second.
   // To change a shape, edit its path below and delete its entry here.
   const DONE = {
     hand: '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',
@@ -236,6 +236,7 @@ function lazuli(options = {}) {
   const head = { ...target }, soft = { ...target };
   let moves = [];
   let path = [], lag = 0, spine = [], spineLen = 1;
+  let fly = null; // actors only: true or false decides about the drop instead of the speed
   let dir = 0, flying = false, slowFor = 0, speed = 0;
   let arrow = 1, arrowV = 0;
   let press = 0, pressV = 0;
@@ -273,10 +274,11 @@ function lazuli(options = {}) {
       speed += (Math.hypot(vx, vy) / dt - speed) * (1 - Math.exp(-32 * dt));
     }
     slowFor = speed < RESTORE_SPEED ? slowFor + dt * 1000 : 0;
-    if (speed > MORPH_SPEED) flying = true;
+    if (fly !== null) flying = fly;
+    else if (speed > MORPH_SPEED) flying = true;
     else if (slowFor > RESTORE_MS) flying = false;
 
-    const [k, c] = flying ? [12000, 215] : [1700, 52];
+    const [k, c] = flying ? [12000, 215] : [2600, 102];
     arrowV += ((flying ? 0 : 1) - arrow) * k * dt - arrowV * c * dt;
     arrow = Math.max(0, arrow + arrowV * dt);
 
@@ -368,23 +370,30 @@ function lazuli(options = {}) {
     ctx.closePath();
   }
 
-  let last2d = null;
-  function blit(f) {
+  let last2d = null, lastTop = null;
+  // macOS puts its cursor on whole points, rounded down, even when the mouse is in between. The drawn one has to
+  // follow the same rule, or it would jump when the system cursor takes over.
+  const mac = /Mac/.test(navigator.platform);
+  function blit(f, top = null) {
     const dpr = devicePixelRatio || 1, snap = v => Math.round(v * dpr) / dpr;
-    canvas.style.transform = `translate3d(${snap(head.x - f.hx)}px, ${snap(head.y - f.hy)}px, 0)`;
-    if (f === last2d) return;
-    last2d = f;
+    const zoomed = dpr / Math.max(1, Math.round(dpr)), spot = v => mac ? Math.floor(v * zoomed + .001) / zoomed : v;
+    // The tip always sits in the middle of the canvas. If the frame moved with the drop, picture and position
+    // could reach the screen at different times and the cursor would twitch.
+    canvas.style.transform = `translate3d(${snap(spot(head.x) - BOX / 2)}px, ${snap(spot(head.y) - BOX / 2)}px, 0)`;
+    if (f === last2d && top === lastTop) return;
+    last2d = f; lastTop = top;
     ctx.clearRect(0, 0, BOX, BOX);
-    ctx.drawImage(f.pic, 0, 0, f.pic.width / f.k, f.pic.height / f.k);
+    for (const q of top ? [f, top] : [f]) ctx.drawImage(q.pic, BOX / 2 - q.hx, BOX / 2 - q.hy, q.pic.width / q.k, q.pic.height / q.k);
   }
 
-  const halo = document.createElement('canvas'), halo2d = halo.getContext('2d', { willReadFrequently: true });
+  let halo = document.createElement('canvas'), halo2d = halo.getContext('2d', { willReadFrequently: true });
 
   // Body brightens first, then the rim darkens, so they never meet in muddy grey.
   const ramp = (w, from, to) => { const t = Math.max(0, Math.min(1, (w - from) / (to - from))); return t * t * (3 - 2 * t); };
   const grey = v => { v = Math.round(v * 255); return `rgb(${v},${v},${v})`; };
 
   let tint = options.color ?? 'white';
+  let dark = 1, alone = false;                 // strength of the shadow, and whether to draw nothing else
   function glyph(x, y, size, d) {
     const a = Math.min(1, arrow), hand = shape.lines * a;
     const white = tint === 'black' ? 0 : 1;
@@ -393,11 +402,11 @@ function lazuli(options = {}) {
     ctx.translate(x, y);
     ctx.scale(size, size);
     ctx.save();
-    ctx.shadowColor = 'rgba(0,0,0,.45)';
+    ctx.shadowColor = `rgba(0,0,0,${.45 * dark})`;
     ctx.shadowBlur = 9 * density;
     ctx.shadowOffsetY = 3 * density;
     const page = ctx, m = ctx.getTransform(), side = Math.ceil(BOX * density);
-    if (halo.width !== side) halo.width = halo.height = side;
+    if (halo.width < side) halo.width = halo.height = side;
     ctx = halo2d;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     const w = Math.min(side, page.canvas.width), h = Math.min(side, page.canvas.height);
@@ -410,8 +419,11 @@ function lazuli(options = {}) {
     if (a > .01) { ctx.lineWidth = 2 * RIM * a; ctx.stroke(); }
     ctx = page;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.drawImage(halo, 0, 0, w, h, 0, 0, w, h);
+    const aside = alone ? 4096 : 0; // only the shadow falls into the picture
+    ctx.shadowOffsetX = aside;
+    ctx.drawImage(halo, 0, 0, w, h, -aside, 0, w, h);
     ctx.restore();
+    if (aside) { ctx.restore(); return; }
     trace(0, d);
     ctx.fillStyle = body;
     ctx.fill();
@@ -429,24 +441,29 @@ function lazuli(options = {}) {
   let sharp = 0;
   // Arrow, hand and I-beam are real system cursors, rendered to images: zero latency.
   // 32 px, because browsers reject larger images near the window edge.
-  function pointer(size, a, b, step) {
+  const LEVELS = 8;
+  function pointer(size, a, b, step, level) {
     const wide = a === 'text' || b === 'text', hx = wide ? 12 : 7, hy = wide ? 13 : 4;
-    const W = 32, H = 32;
-    const keep = [ctx, density, arrow, dir, spine, spineLen, shape], k = sharp;
-    arrow = 1;
-    const c = document.createElement('canvas');
-    c.width = Math.ceil(W) * k; c.height = Math.ceil(H) * k;
-    ctx = c.getContext('2d', { willReadFrequently: true }); density = k;
-    ctx.scale(k, k);
-    buildSpine(0);
-    shape = blend(a, b, step / FORM_STEPS);
-    glyph(hx, hy, size, 0);
-    [ctx, density, arrow, dir, spine, spineLen, shape] = keep;
+    const k = sharp, picture = (only, strength, W, H, x, y) => {
+      const keep = [ctx, density, arrow, dir, spine, spineLen, shape, dark, alone], c = document.createElement('canvas');
+      arrow = 1; dark = strength; alone = only;
+      c.width = W * k; c.height = H * k;
+      ctx = c.getContext('2d', { willReadFrequently: true }); density = k;
+      ctx.scale(k, k);
+      buildSpine(0);
+      shape = blend(a, b, step / FORM_STEPS);
+      glyph(x, y, size, 0);
+      [ctx, density, arrow, dir, spine, spineLen, shape, dark, alone] = keep;
+      return c;
+    };
+    const c = picture(false, level / LEVELS, 32, 32, hx, hy);
     const url = `url(${c.toDataURL()})`, spot = `${hx} ${hy}, default`;
     const img = new Image();
     img.src = url.slice(4, -1); ready.push(img);
-    const f = { pic: c, hx, hy, k, css: `${asSet ? `${asSet}(${url} ${k}x)` : url} ${spot}` };
-    img.decode?.().then(() => { f.pic = img; }, () => {});
+    let shade = null;                          // the rest of the shadow, for the page to draw
+    const f = { get shade() { return shade ||= { pic: picture(true, 1 - level / LEVELS, 48, 56, 20, 22), hx: 20, hy: 22, k }; }, pic: c, k, hx, hy, css: `${asSet ? `${asSet}(${url} ${k}x)` : url} ${spot}` };
+    const done = () => { f.ready = true; wake(); };
+    if (img.decode) img.decode().then(done, done); else f.ready = true;
     return f;
   }
   let cache = {}, ready = [], queue = [];
@@ -454,15 +471,15 @@ function lazuli(options = {}) {
   const asSet = ['image-set', '-webkit-image-set'].find(f => CSS.supports('cursor', `${f}(url(data:,) 2x) 1 1, default`));
 
   // The drop changes every frame, so it is drawn on the page instead.
-  const air = document.createElement('canvas'), air2d = air.getContext('2d', { willReadFrequently: true });
-  function flight(d) {
+  const airReal = document.createElement('canvas'), airReal2d = airReal.getContext('2d', { willReadFrequently: true });
+  function flight(d, zoom = 1, air = airReal, air2d = airReal2d) {
     buildSpine(d);
-    let l = -7, r = 13, t = -11, b = 20;
-    if (d > 4) for (const q of spine) {
-      l = Math.min(l, HOT.x + q.x - 6); r = Math.max(r, HOT.x + q.x + 6);
-      t = Math.min(t, HOT.y + q.y - 6); b = Math.max(b, HOT.y + q.y + 8);
+    let l = -20, r = 28, t = -22, b = 34;
+    if (d > .5) for (const q of spine) {
+      l = Math.min(l, HOT.x + q.x - 14); r = Math.max(r, HOT.x + q.x + 14);
+      t = Math.min(t, HOT.y + q.y - 11); b = Math.max(b, HOT.y + q.y + 17);
     }
-    const hx = Math.ceil(-l), hy = Math.ceil(-t), W = hx + Math.ceil(r), H = hy + Math.ceil(b), k = crisp();
+    const hx = Math.ceil(-l), hy = Math.ceil(-t), W = hx + Math.ceil(r), H = hy + Math.ceil(b), k = crisp() * zoom;
     const keep = [ctx, density, shape];
     air.width = W * k; air.height = H * k;
     ctx = air2d; density = k;
@@ -473,13 +490,13 @@ function lazuli(options = {}) {
     return { pic: air, hx, hy, k };
   }
 
-  function native(down, a, b, step) {
+  function native(down, a, b, step, level = LEVELS) {
     if (step >= FORM_STEPS) { a = b; step = 0; }
     if (step <= 0) { b = a; step = 0; }
     if (a > b) { [a, b] = [b, a]; step = FORM_STEPS - step; }
     const k = crisp();
     if (k !== sharp) { sharp = k; cache = {}; ready = []; }
-    return cache[[down, a, b, step].join('|')] ||= pointer(1 - PRESS * down / PRESS_STEPS, a, b, step);
+    return cache[[tint, down, a, b, step, level].join('|')] ||= pointer(1 - PRESS * down / PRESS_STEPS, a, b, step, level);
   }
 
   const idle = window.requestIdleCallback || (f => setTimeout(() => f({ timeRemaining: () => 4 }), 30));
@@ -503,21 +520,45 @@ function lazuli(options = {}) {
   const nudge = add('i', '');
   let beat = false;
   nudge.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;contain:strict;visibility:hidden;pointer-events:none';
-  let shown = '', linger = 0;
+  let shown = '', drawn = false;
+  // After a flight the drawn cursor stays until the mouse rests. Then the system cursor appears exactly below it,
+  // without a shadow, so it doesn't matter that the browser shows it a bit late. After that the shadow moves over
+  // in small steps. From then on everything is system cursor again and nothing lags behind.
+  let held = false, both = false, level = LEVELS, stepAt = 0, swapAt = 0;
   function present(d) {
     const down = Math.max(-1, Math.min(PRESS_STEPS + 1, Math.round(press * PRESS_STEPS))) || 0;
 
-    const drop = flying || Math.abs(arrow - 1) > .015 || Math.abs(arrowV) > 1 || down && pos < 1;
-    const f = drop ? flight(d) : native(down, from, form, Math.round(pos * FORM_STEPS)), css = f.css || 'none';
+    const busy = flying || Math.abs(arrow - 1) > .015 || Math.abs(arrowV) > 1;
+    const time = performance.now();
+    if (busy) { held = true; stepAt = time; }
+    else if (!visible || time - stepAt > 300) held = false; // a real rest, not just a slow hand
+    const drop = busy || held || down && pos < 1;
+    const image = n => native(down, from, form, Math.round(pos * FORM_STEPS), n);
+    if (!drop) {
+      if (!visible || pos < 1 || down) level = LEVELS;
+      else if (shown === 'none') level = 0;
+      else if (level < LEVELS) {
+        if (stepAt > swapAt) level = LEVELS;   // moving again: finish at once
+        else if (time - swapAt > (both ? 50 : 30) && image(level + 1).ready) { both = false; level++; swapAt = time; }
+      }
+      if (level === LEVELS) both = false;
+    }
+    const f = drop ? flight(d) : image(level), css = f.css && (f.ready || shown !== 'none') ? f.css : 'none'; // wait until the image is loaded
     if (css !== shown) {
-      if (shown === 'none') linger = 3;
+      if (shown === 'none' && level < LEVELS) { both = true; swapAt = time; image(LEVELS); }
       shown = css;
       document.documentElement.style.setProperty('--lazuli', css);
       nudge.style.width = (beat = !beat) ? '1px' : '2px';
     }
-    canvas.hidden = !visible || css !== 'none' && linger <= 0;
-    if (!canvas.hidden) blit(f);
-    if (css !== 'none' && linger > 0) linger--;
+    if (visible && (css === 'none' || level < LEVELS)) {
+      // While both show, the page draws the very same image at the very same place
+      if (!f.css) blit(f); else if (css === 'none') blit(flight(d)); else blit(f.shade, both ? f : null);
+      drawn = true;
+    } else if (drawn) {                        // emptied, not hidden: showing it again would take the browser a moment
+      ctx.clearRect(0, 0, BOX, BOX);
+      last2d = null;
+      drawn = false;
+    }
   }
 
   function frame(now) {
@@ -535,7 +576,7 @@ function lazuli(options = {}) {
     present(d);
 
     const goal = visible ? (pressed ? 1 - PRESS : 1) : 0;
-    const resting = pos === 1 && !flying && (canvas.hidden || shown === 'none') && d < 0.05 &&
+    const resting = pos === 1 && !flying && !held && level === LEVELS && d < 0.05 &&
       Math.hypot(target.x - head.x, target.y - head.y) < 0.05 &&
       Math.abs(arrow - 1) < 0.001 && Math.abs(arrowV) < 0.01 &&
       Math.abs(scale - goal) < 0.001 && Math.abs(scaleV) < 0.01 &&
@@ -566,6 +607,7 @@ function lazuli(options = {}) {
   function moveTo(e) {
     if (e.pointerType === 'touch') return;
     if (visible && e.getCoalescedEvents) for (const q of e.getCoalescedEvents()) moves.push({ x: q.clientX, y: q.clientY });
+    if (e.clientX !== target.x || e.clientY !== target.y) stepAt = performance.now();
     target.x = e.clientX;
     target.y = e.clientY;
     become(formAt(e));
@@ -714,12 +756,67 @@ function lazuli(options = {}) {
     if (document.activeElement !== document.body) enter(document.activeElement);
   }
 
+  // The page moved under a resting mouse: look again what is below it
+  let looking = false;
+  on(window, 'scroll', () => {
+    if (!visible || looking) return;
+    looking = true;
+    requestAnimationFrame(() => {
+      looking = false;
+      const el = document.elementFromPoint(target.x, target.y);
+      if (el && !dead) { become(formAt({ target: el, clientX: target.x, clientY: target.y })); wake(); }
+    });
+  }, { capture: true, passive: true });
+
   resize();
 
+  // A second cursor with the same physics, moved by code instead of the mouse, for demos.
+  // It borrows the state of the real one for a moment and gives it back.
+  function actor({ color = 'black', zoom = 1 } = {}) {
+    let mine = null, placed = false, d = 0;
+    const air = document.createElement('canvas'), air2d = air.getContext('2d'), glow = document.createElement('canvas'), glow2d = glow.getContext('2d');
+    const save = () => ({ head: { ...head }, soft: { ...soft }, path, lag, spine, spineLen, dir, flying, slowFor, speed, arrow, arrowV,
+      press, pressV, scale, scaleV, visible, pressed, form, from, pos, posV, shape, wish, tint, fly });
+    const load = s => {
+      Object.assign(head, s.head); Object.assign(soft, s.soft);
+      ({ path, lag, spine, spineLen, dir, flying, slowFor, speed, arrow, arrowV,
+        press, pressV, scale, scaleV, visible, pressed, form, from, pos, posV, shape, wish, tint, fly } = s);
+    };
+    const start = (x, y) => ({ head: { x, y }, soft: { x, y }, path: [], lag: 0, spine: [], spineLen: 1, dir: 0, flying: false, slowFor: 0, speed: 0, arrow: 1, arrowV: 0,
+      press: 0, pressV: 0, scale: 1, scaleV: 0, visible: true, pressed: false, form: 'arrow', from: 'arrow', pos: 1, posV: 0, shape: FORMS.arrow, wish: null, tint: color, fly: null });
+    const borrow = fn => { const real = save(); load(mine); try { return fn(); } finally { mine = save(); load(real); } };
+    return {
+      set color(value) { mine ||= start(0, 0); mine.tint = color = value; },
+      /** Move to x, y within dt seconds. shape: 'arrow', 'hand' or 'text'. drop: true or false, by speed if left out */
+      move(x, y, dt, shape = 'arrow', down = false, drop = null) {
+        if (!placed) { placed = true; mine = start(x, y); }
+        borrow(() => {
+          become(shape); pressed = down; fly = drop;
+          const n = Math.max(1, Math.ceil(dt / .004)), { x: ox, y: oy } = head;
+          for (let i = 1; i <= n; i++) d = step(dt / n, ox + (x - ox) * i / n, oy + (y - oy) * i / n);
+          reshape(dt);
+        });
+      },
+      /** Draw it with the hotspot at x, y */
+      draw(to, x, y) {
+        mine ||= start(0, 0);
+        const f = borrow(() => {
+          const keep = [halo, halo2d];
+          [halo, halo2d] = [glow, glow2d];
+          try { return flight(d, zoom, air, air2d); } finally { [halo, halo2d] = keep; }
+        }), s = zoom / f.k;
+        to.drawImage(f.pic, x - f.hx * zoom, y - f.hy * zoom, f.pic.width * s, f.pic.height * s);
+      },
+    };
+  }
+
   return current = {
+    actor,
+    /** Outline on the way from shape a to b ('arrow', 'hand', 'text'), p from 0 to 1 */
+    outline: (a, b, p) => blend(a, b, p).points,
     /** 'white' or 'black' */
     get color() { return tint; },
-    set color(value) { tint = value; cache = {}; ready = []; queue = []; planAll(); wake(); },
+    set color(value) { if (value === tint) return; tint = value; queue = []; planAll(); wake(); },
     destroy() {
       dead = true;
       queue = [];

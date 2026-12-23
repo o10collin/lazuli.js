@@ -4,10 +4,10 @@ The overengineered cursor nobody asked for. One file, no dependencies.
 
 ## Usage
 
-Put `lazuli.js` next to your page and add this at the end of `<body>`:
+Add this at the end of `<body>`:
 
 ```html
-<script src="lazuli.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/o10collin/lazuli.js@1.0.0/lazuli.js"></script>
 <script>lazuli()</script>
 ```
 
