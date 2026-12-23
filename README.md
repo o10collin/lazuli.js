@@ -13,7 +13,7 @@ Put `lazuli.js` next to your page and add this at the end of `<body>`:
 
 Open `index.html` for an example.
 
-## Or let your agent do it
+## Install with your agent
 
 ```
 Fetch https://raw.githubusercontent.com/o10collin/lazuli.js/main/agent.md and follow the instructions.
