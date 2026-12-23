@@ -16,8 +16,11 @@
   .row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; padding: 10px 0; border-bottom: 1px solid var(--line); }
   .row > span { color: var(--muted); }
   a { color: inherit; text-underline-offset: 3px; text-decoration-thickness: 1px; }
-  button, input { height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: 10px; background: #161618; color: inherit; font: inherit; font-size: 15px; }
-  input { width: 180px; }
+  button, input, textarea { height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: 10px; background: #161618; color: inherit; font: inherit; font-size: 15px; }
+  input, textarea { width: 260px; max-width: 65%; }
+  textarea { height: auto; padding: 8px 14px; resize: none; line-height: 1.5; display: block; }
+  .tall { align-items: flex-start; padding: 14px 0; }
+  .tall > span { line-height: 36px; }
   button[aria-pressed="true"] { background: #f5f5f7; color: #000; }
   :focus-visible { outline: 2px solid #f5f5f7; outline-offset: 2px; }
   .colors { display: flex; gap: 6px; }
@@ -33,6 +36,7 @@
     <li class="row"><span>Link</span><a href="https://github.com/o10collin/lazuli.js">GitHub</a></li>
     <li class="row"><span>Tooltip</span><button type="button" data-tip="Hello!">Hover me</button></li>
     <li class="row"><span>Text field</span><input type="text" placeholder="Type here" aria-label="Text field"></li>
+    <li class="row tall"><span>Text area</span><textarea rows="3" placeholder="Write a few lines" aria-label="Text area"></textarea></li>
     <li class="row"><span>Color</span>
       <div class="colors" role="group" aria-label="Cursor color">
         <button type="button" data-color="white" aria-pressed="true">White</button>

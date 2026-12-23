@@ -13,6 +13,11 @@ const CSS_TEXT = `
   background: #000; box-shadow: 0 0 0 1px rgba(255, 255, 255, .5), 0 2px 8px rgba(0, 0, 0, .4);
   color: #fff; font-size: 11px; font-weight: 400; line-height: 15px; letter-spacing: 0; visibility: hidden;
 }
+.lazuli-caret { position: fixed; left: 0; top: 0; z-index: 2147483644; width: 2px; pointer-events: none; will-change: transform; }
+.lazuli-caret[hidden] { display: none; }
+.lazuli-caret i { display: block; width: 100%; height: 100%; border-radius: 1px; }
+.lazuli-mirror { position: fixed; left: 0; top: 0; visibility: hidden; pointer-events: none; }
+[data-lazuli-caret] { caret-color: transparent !important; }
 .lazuli-tip.show { visibility: visible; }
 .lazuli-tip-native .lazuli-tip { visibility: hidden; }`;
 
@@ -22,7 +27,7 @@ function lazuli(options = {}) {
   current?.destroy();
   const off = new AbortController(), added = [];
   let dead = false;
-  const on = (el, type, fn, opts) => el.addEventListener(type, fn, { ...opts, signal: off.signal });
+  const on = (el, type, fn, opts) => el.addEventListener(type, fn, { ...(opts === true ? { capture: true } : opts), signal: off.signal });
   function add(tag, className) {
     const el = document.createElement(tag);
     el.className = className;
@@ -657,6 +662,126 @@ function lazuli(options = {}) {
     owner = null;
     fontReady = true;
   });
+
+  // ---- Text caret: glides to its new place instead of jumping ----
+  // The native caret is made transparent and redrawn on top. Fields that don't reveal their caret
+  // position (email, number, date) and touch devices keep the native one.
+  const GLIDE_MS = 95, CARET_WIDTH = 2;
+  const COPY = ['font-family', 'font-size', 'font-weight', 'font-style', 'font-stretch', 'font-variant', 'font-kerning', 'font-feature-settings',
+    'font-variation-settings', 'font-optical-sizing', 'letter-spacing', 'word-spacing', 'line-height', 'text-transform', 'text-indent', 'text-align',
+    'text-rendering', 'tab-size', 'direction', 'word-break', 'overflow-wrap', 'line-break'];
+  if (options.caret !== false && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    const caret = add('div', 'lazuli-caret'), bar = document.createElement('i');
+    caret.append(bar);
+    const mirror = add('div', 'lazuli-mirror'), copy = document.createTextNode('');
+    mirror.append(copy);
+    const blink = bar.animate([{ opacity: 1 }, { opacity: 1, offset: .5 }, { opacity: 0, offset: .62 }, { opacity: 0, offset: .88 }, { opacity: 1 }],
+      { duration: 1100, iterations: Infinity });
+    blink.pause();
+    let field = null, placed = '', jump = true, asked = false, typed = 0;
+
+    const editable = el => el.isContentEditable || !el.readOnly && !el.disabled &&
+      (el.localName === 'textarea' || el.localName === 'input' && /^(text|search|url|tel|password)$/.test(el.type));
+
+    // Caret box in window coordinates, null while there is none (text selected, scrolled away)
+    function locate() {
+      const box = field.getBoundingClientRect();
+      let q;
+      if (field.isContentEditable) {
+        const sel = getSelection();
+        if (!sel.rangeCount || !sel.isCollapsed || !field.contains(sel.anchorNode)) return null;
+        const range = sel.getRangeAt(0), rects = range.getClientRects();
+        q = rects[rects.length - 1];
+        if (!q?.height) {                      // empty line: no text to measure
+          const node = range.startContainer, el = node.nodeType === 1 ? node : node.parentElement;
+          const child = node.childNodes[range.startOffset], br = child?.localName === 'br' && child.getBoundingClientRect();
+          if (br && br.height) q = br;
+          else {
+            const c = getComputedStyle(el), b = el.getBoundingClientRect(), size = parseFloat(c.fontSize) * 1.2, line = parseFloat(c.lineHeight) || size;
+            q = { left: b.left + parseFloat(c.borderLeftWidth) + parseFloat(c.paddingLeft), top: b.top + parseFloat(c.borderTopWidth) + parseFloat(c.paddingTop) + (line - size) / 2, height: size };
+          }
+        }
+        q = { x: q.left, y: q.top, h: q.height };
+      } else {
+        const at = field.selectionStart;
+        if (at === null || at !== field.selectionEnd) return null;
+        const c = getComputedStyle(field), multi = field.localName === 'textarea', px = name => parseFloat(c.getPropertyValue(name)) || 0;
+        const scale = field.offsetWidth ? box.width / field.offsetWidth : 1;
+        const bl = px('border-left-width'), bt = px('border-top-width'), pl = px('padding-left'), pt = px('padding-top');
+        // Not clientWidth for inputs: Chrome leaves out their padding there. Textareas need it for the scrollbar
+        const width = (multi ? field.clientWidth : field.offsetWidth - bl - px('border-right-width')) - pl - px('padding-right');
+        const height = field.offsetHeight - bt - px('border-bottom-width') - pt - px('padding-bottom');
+        for (const name of COPY) mirror.style.setProperty(name, c.getPropertyValue(name));
+        mirror.style.whiteSpace = multi ? 'pre-wrap' : 'pre';
+        mirror.style.width = width + 'px';
+        copy.data = (field.type === 'password' ? '\u2022'.repeat(field.value.length) : field.value) + '\u200b';
+        const range = document.createRange();
+        range.setStart(copy, at);
+        const rects = range.getClientRects(), r = rects[rects.length - 1] || mirror.getBoundingClientRect(), m = mirror.getBoundingClientRect();
+        const shift = multi ? 0 : (height - m.height) / 2; // single lines are centered vertically
+        q = {
+          x: box.left + (bl + pl + r.left - m.left - field.scrollLeft) * scale,
+          y: box.top + (bt + pt + shift + r.top - m.top - field.scrollTop) * scale,
+          h: r.height * scale,
+        };
+        copy.data = '';
+      }
+      for (let el = field; el && el !== document.body && el !== document.documentElement; el = el.parentElement) { // cut off by a scrolling parent?
+        if (el !== field && getComputedStyle(el).overflow === 'visible') continue;
+        const b = el.getBoundingClientRect(), mid = q.y + q.h / 2;
+        if (q.x < b.left - 1 || q.x > b.right + 1 || mid < b.top || mid > b.bottom) return null;
+      }
+      return q;
+    }
+    function draw() {
+      asked = false;
+      if (!field || dead) return;
+      const q = locate(), snap = v => Math.round(v * devicePixelRatio) / devicePixelRatio;
+      caret.hidden = !q;
+      if (!q) { placed = ''; jump = true; return; }
+      const next = `translate3d(${snap(q.x - CARET_WIDTH / 2)}px, ${snap(q.y)}px, 0)`, h = snap(q.h) + 'px';
+      if (next + h === placed) { jump = false; return; }
+      placed = next + h;
+      caret.style.transition = jump || reduced.matches ? 'none' : `transform ${GLIDE_MS}ms cubic-bezier(.25, .7, .3, 1), height ${GLIDE_MS}ms ease-out`;
+      caret.style.transform = next;
+      caret.style.height = h;
+      jump = false;
+      blink.currentTime = 0;                   // stays solid while it moves
+      blink.play();
+    }
+    const ask = () => { if (field && !asked) { asked = true; requestAnimationFrame(draw); } };
+    const follow = () => { if (performance.now() - typed > 150) jump = true; ask(); }; // scrolling: stick to the text, unless typing caused it
+    const watch = new ResizeObserver(follow);
+    function leave() {
+      if (!field) return;
+      field.removeAttribute('data-lazuli-caret');
+      watch.disconnect();
+      field = null; placed = '';
+      caret.hidden = true;
+      blink.pause();
+    }
+    function enter(el) {
+      leave();
+      if (!el || !editable(el)) return;
+      field = el;
+      const c = getComputedStyle(el);
+      bar.style.background = c.caretColor && c.caretColor !== 'auto' ? c.caretColor : c.color;
+      el.setAttribute('data-lazuli-caret', '');
+      watch.observe(el);
+      watch.observe(document.body);
+      jump = true;
+      ask();
+    }
+    caret.hidden = true;
+    on(window, 'focusin', e => enter(e.target));
+    on(window, 'focusout', leave);
+    on(window, 'input', () => { typed = performance.now(); ask(); }, true);
+    on(document, 'selectionchange', ask);
+    on(window, 'scroll', follow, { capture: true, passive: true });
+    on(window, 'resize', follow);
+    off.signal.addEventListener('abort', leave);
+    if (document.activeElement !== document.body) enter(document.activeElement);
+  }
 
   resize();
 
