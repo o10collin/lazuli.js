@@ -1,4 +1,4 @@
-/*! lazuli.js 1.0.0 – the overengineered cursor nobody asked for. https://github.com/o10collin/lazuli.js */
+/*! lazuli.js 1.0.1 – a meticulously overengineered cursor. https://github.com/o10collin/lazuli.js */
 (() => {
 const HAND = 'a, button, summary, label, select, [role="button"], input:is([type="button"], [type="submit"], [type="reset"], [type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"])';
 const TEXT = 'p, h1, h2, h3, h4, h5, h6, li, dt, dd, blockquote, figcaption, pre, code, td, th, address';
@@ -621,7 +621,10 @@ function lazuli(options = {}) {
     }
     wake();
   }
-  on(window, 'pointermove', moveTo, { passive: true });
+  on(window, 'pointermove', e => {
+    if (pressed && e.pointerType !== 'touch' && !e.buttons) release(); // let go where the page didn't hear about it
+    moveTo(e);
+  }, { passive: true });
   on(window, 'pointerdown', e => {
     moveTo(e);
     pressed = e.pointerType !== 'touch';
@@ -631,6 +634,7 @@ function lazuli(options = {}) {
   const release = () => { pressed = false; wake(); };
   on(window, 'pointerup', release);
   on(window, 'pointercancel', release);
+  on(window, 'blur', release);
   on(document.documentElement, 'pointerleave', e => {
     if (e.pointerType === 'mouse') { visible = false; wake(); }
   });

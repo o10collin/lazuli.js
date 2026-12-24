@@ -4,97 +4,128 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>lazuli.js</title>
-<meta name="description" content="The overengineered cursor nobody asked for.">
+<meta name="description" content="A meticulously overengineered cursor.">
 <style>
-  :root { color-scheme: light; --ink: #111; --soft: #6a6a6a; --tile: #f4f4f4; --line: #e4e4e4; }
+  :root { color-scheme: light; --ink: #111; --soft: #6a6a6a; --tile: #f4f4f4; --line: #e4e4e4; --head: 84px; }
   * { box-sizing: border-box; margin: 0; }
   body { background: #fff; color: var(--ink); font: 15px/1.5 system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
   .wrap { width: min(100% - 40px, 960px); margin-inline: auto; }
-  header { display: flex; align-items: center; gap: 20px; padding: 28px 0; }
-  header b { margin-right: auto; font-weight: 600; }
+  header { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 28px; height: var(--head); padding-inline: max(20px, 50% - 480px); }
+  header::before { content: ''; position: absolute; inset: 0; z-index: -1; background: rgba(255, 255, 255, .82); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); opacity: 0; transition: opacity .2s ease-out; }
+  header.over::before { opacity: 1; }
+  header b { margin-right: auto; font-weight: 600; letter-spacing: -.01em; }
   a { color: var(--soft); text-decoration: none; border-radius: 4px; transition: color .15s ease-out; }
   @media (hover: hover) { a:hover { color: var(--ink); } }
-  .intro { display: grid; justify-items: center; gap: 28px; padding: 112px 0 96px; text-align: center; }
-  h1, h2 { max-width: 14em; font-size: clamp(30px, 4.4vw, 42px); font-weight: 600; line-height: 1.15; letter-spacing: -.03em; text-wrap: balance; }
-  h2 { font-size: 26px; letter-spacing: -.02em; }
-  .buttons { display: flex; justify-content: center; gap: 8px; }
+  .intro { position: relative; display: grid; place-content: center; justify-items: center; gap: 26px; height: 430px; padding-bottom: var(--head); text-align: center; }
+  h1 { max-width: 14em; font-size: clamp(30px, 4.4vw, 42px); font-weight: 600; line-height: 1.15; letter-spacing: -.03em; text-wrap: balance; }
+  .intro > :not(canvas) { position: relative; }
+  .intro canvas { position: absolute; left: 0; bottom: 0; width: 100%; height: calc(100% + var(--head)); } /* up to behind the header */
+  .buttons { display: flex; gap: 12px; }
   button { min-width: 132px; height: 42px; padding: 0 18px; border: 0; border-radius: 11px; background: var(--ink); color: #fff; font: inherit; font-weight: 500; transition: transform .12s ease-out, background .15s ease-out; }
   button.second { background: var(--tile); color: var(--ink); }
   button:active { transform: scale(.97); }
   @media (hover: hover) { button:hover { background: #333; } button.second:hover { background: #eaeaea; } }
-  #switch { position: relative; min-width: 0; width: 46px; height: 26px; padding: 0; border-radius: 13px; background: #dcdcdc; }
-  #switch::before { content: ''; position: absolute; inset: -9px; }
-  #switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #111; transition: transform .2s cubic-bezier(.2, .8, .2, 1), background .2s ease-out; }
-  #switch[aria-checked="true"] { background: #48484a; }
-  #switch[aria-checked="true"]::after { background: #fff; transform: translateX(20px); }
+  /* Black or white: the chosen cursor lies on the light plate */
+  #switch { position: relative; display: grid; grid-template-columns: 1fr 1fr; place-items: center; min-width: 0; width: 76px; height: 36px; padding: 3px; background: #ececec; }
+  #switch::before { content: ''; position: absolute; top: 3px; left: 3px; width: 35px; height: 30px; border-radius: 8px; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .12); transition: transform .2s cubic-bezier(.2, .8, .2, 1); }
+  #switch[aria-checked="false"]::before { transform: translateX(35px); }
+  #switch .arrow { position: relative; width: 12px; height: 16px; overflow: visible; fill: #111; }
+  #switch .white { fill: #fff; stroke: #111; stroke-width: 2.4; stroke-linejoin: round; paint-order: stroke; }
+  .speed { position: absolute; top: 12px; right: 12px; display: grid; grid-template-columns: 1fr 1fr; padding: 3px; border-radius: 10px; background: #e6e6e6; }
+  .speed::before { content: ''; position: absolute; top: 3px; left: 3px; width: calc(50% - 3px); height: calc(100% - 6px); border-radius: 7px; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .12); transition: transform .2s cubic-bezier(.2, .8, .2, 1); }
+  .speed:has(:last-child[aria-pressed="true"])::before { transform: translateX(100%); }
+  .speed button { position: relative; min-width: 44px; height: 26px; padding: 0; border-radius: 7px; background: none; color: var(--soft); font-size: 13px; }
+  .speed button[aria-pressed="true"] { color: var(--ink); }
   :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 
   .tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
   .tile { position: relative; grid-column: span 3; height: 300px; overflow: hidden; border-radius: 20px; background: var(--tile); }
   .tile canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #design, #click, #color { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  /* The name is light on the dark side */
+  #color + .name { color: transparent; background: linear-gradient(90deg, var(--soft) var(--edge, 99px), #d0d0d0 var(--edge, 99px)); -webkit-background-clip: text; background-clip: text; }
+  /* The border takes the place of the cursor here */
+  #color { touch-action: pan-y; cursor: none !important; }
+  html:has(#color:hover) :is(.lazuli-drop, .lazuli-ring) { visibility: hidden; }
   .wide { grid-column: span 4; height: 360px; }
   .slim { grid-column: span 2; height: 360px; }
   .full { grid-column: span 6; }
   .name { position: absolute; top: 18px; left: 22px; color: var(--soft); font-size: 14px; pointer-events: none; }
 
   .full { height: 380px; }
-  .split i { position: absolute; inset: 0 0 0 50%; }
 
-  .outro { display: grid; justify-items: center; gap: 24px; padding: 128px 0; text-align: center; }
+  footer { position: relative; display: grid; place-items: end center; height: 340px; padding-bottom: 112px; overflow: hidden; }
+  footer canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  footer p { position: relative; color: var(--soft); font-size: 17px; }
+  footer a { color: var(--ink); font-weight: 500; text-decoration: underline 1px #c4c4c4; text-underline-offset: 4px; transition: text-decoration-color .15s ease-out; }
+  @media (hover: hover) { footer a:hover { text-decoration-color: var(--ink); } }
 
   @media (max-width: 700px) {
-    .intro { padding: 72px 0 64px; }
+    .intro { gap: 18px; height: 350px; }
+    :root { --head: 72px; }
+    header { gap: 20px; }
     .tile { grid-column: span 6; height: 260px; }
     .full { height: 300px; }
     .wide { height: 320px; }
-    .outro { padding: 88px 0 96px; }
+    footer { height: 290px; padding-bottom: 96px; }
   }
   @media (prefers-reduced-motion: no-preference) {
-    .intro > *, .tiles { animation: rise .7s cubic-bezier(.2, .8, .2, 1) backwards; }
-    .intro > :nth-child(2) { animation-delay: .07s; }
+    .intro > * { animation: show .7s ease-out backwards; }
+    .tiles { animation: rise .7s cubic-bezier(.2, .8, .2, 1) backwards; }
     .tiles { animation-delay: .14s; }
+    @keyframes show { from { opacity: 0; } }
     @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
   }
   ::selection { background: var(--ink); color: #fff; }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header><b>lazuli.js</b><a href="https://github.com/o10collin/lazuli.js">GitHub</a><button type="button" role="switch" id="switch" aria-checked="true" aria-label="White cursor"></button></header>
+<header>
+  <b>lazuli.js</b>
+  <a href="https://github.com/o10collin/lazuli.js">GitHub</a>
+  <button type="button" role="switch" id="switch" aria-checked="true" aria-label="White cursor"><svg class="arrow white" aria-hidden="true"></svg><svg class="arrow" aria-hidden="true"></svg></button>
+</header>
 
-  <main>
-    <section class="intro">
-      <h1>The overengineered cursor nobody asked for.</h1>
-      <div class="buttons">
-        <button type="button" data-copy="prompt" aria-live="polite">Copy prompt</button>
-        <button type="button" data-copy="js" class="second" aria-live="polite">Copy JS</button>
-      </div>
-    </section>
+<main>
+  <section class="intro">
+    <canvas id="field" aria-hidden="true"></canvas>
+    <h1>A meticulously overengineered cursor.</h1>
+    <div class="buttons">
+      <button type="button" data-copy="prompt" aria-live="polite">Copy prompt</button>
+      <button type="button" data-copy="js" class="second" aria-live="polite">Copy JS</button>
+    </div>
+  </section>
 
+  <div class="wrap">
     <section class="tiles">
-      <div class="tile wide"><canvas id="orbit" aria-hidden="true"></canvas><span class="name">Motion</span></div>
+      <div class="tile wide"><canvas id="orbit" aria-hidden="true"></canvas><span class="name">Motion</span>
+        <div class="speed" role="group" aria-label="Speed"><button type="button" aria-pressed="true" data-speed=".5">0.5×</button><button type="button" aria-pressed="false" data-speed="1">1×</button></div>
+      </div>
       <div class="tile slim"><canvas id="morph" aria-hidden="true"></canvas><span class="name">Morph</span></div>
       <div class="tile full"><canvas id="design" aria-hidden="true"></canvas><span class="name">Design</span></div>
       <div class="tile"><canvas id="click" aria-hidden="true"></canvas><span class="name">Click</span></div>
-      <div class="tile split"><canvas id="color" aria-hidden="true"></canvas><span class="name">Color</span><i data-cursor="white"></i></div>
+      <div class="tile"><canvas id="color" aria-hidden="true"></canvas><span class="name">Color</span></div>
     </section>
+  </div>
+</main>
 
-    <section class="outro">
-      <h2>Still, nobody asked.</h2>
-      <div class="buttons">
-        <button type="button" data-copy="prompt" aria-live="polite">Copy prompt</button>
-        <button type="button" data-copy="js" class="second" aria-live="polite">Copy JS</button>
-      </div>
-    </section>
-  </main>
-</div>
+<footer>
+  <canvas id="crowd" aria-hidden="true"></canvas>
+  <p>Made by <a href="https://collin-richter.de">Collin Richter</a></p>
+</footer>
 
 <script src="lazuli.js"></script>
 <script>
-  const cursor = lazuli({ color: 'white' });
+  const cursor = lazuli({ color: 'white', hand: 'a, button, .grab' });
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const mouse = { x: -999, y: -999, seen: false };
   const TAU = Math.PI * 2;
+
+  // The little arrows in the switch have the same shape as the real one
+  const shape = cursor.outline('arrow', 'arrow', 1), xs = shape.map(q => q[0]), ys = shape.map(q => q[1]);
+  for (const svg of document.querySelectorAll('.arrow')) {
+    svg.setAttribute('viewBox', [Math.min(...xs), Math.min(...ys), Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)].join(' '));
+    svg.innerHTML = `<path d="M${shape.map(q => q.map(v => v.toFixed(2)).join(' ')).join('L')}Z"/>`;
+  }
 
   // The switch at the top right. The cursors in the boxes follow it too
   let chosen = 'white';
@@ -106,17 +137,10 @@
     for (const p of puppets) p.color = chosen;
   };
 
-  // On the dark half of Color the cursor is always white
-  const tint = () => {
-    const el = mouse.seen && document.elementFromPoint(mouse.x, mouse.y);
-    if (el) cursor.color = el.closest('[data-cursor]')?.dataset.cursor ?? chosen;
-  };
-  addEventListener('pointermove', e => {
-    mouse.x = e.clientX; mouse.y = e.clientY; mouse.seen = true;
-    tint();
-  }, { passive: true });
-  addEventListener('scroll', tint, { passive: true });
-  document.documentElement.addEventListener('pointerleave', () => { mouse.x = mouse.y = -999; mouse.seen = false; });
+  // The header is clear at the very top and gets its ground as soon as something is below it
+  const head = document.querySelector('header'), ground = () => head.classList.toggle('over', scrollY > 8);
+  addEventListener('scroll', ground, { passive: true });
+  ground();
 
   // Copy buttons. If copying isn't possible, they open the file instead
   function copies(kind, done, url, text) {
@@ -134,7 +158,7 @@
     }
   }
   const guide = 'https://raw.githubusercontent.com/o10collin/lazuli.js/main/agent.md';
-  const cdn = 'https://cdn.jsdelivr.net/gh/o10collin/lazuli.js@1.0.0/lazuli.js';
+  const cdn = 'https://cdn.jsdelivr.net/gh/o10collin/lazuli.js@1.0.1/lazuli.js';
   copies('prompt', 'Prompt copied', guide, `Fetch ${guide} and follow the instructions.`);
   copies('js', 'JS copied', cdn, `<script src="${cdn}"><\/script>\n<script>lazuli()<\/script>`);
 
@@ -154,8 +178,7 @@
       if (!seen) { running = false; return; }
       const dt = Math.min(.033, Math.max(0, now - last) / 1000);
       last = now;
-      ctx.clearRect(0, 0, view.W, view.H);
-      draw(dt, now / 1000);
+      if (!view.rests?.()) { ctx.clearRect(0, 0, view.W, view.H); draw(dt, now / 1000); }
       requestAnimationFrame(frame);
     }
     new ResizeObserver(resize).observe(canvas);
@@ -170,18 +193,25 @@
     const ZOOM = 2, puppet = act({ zoom: ZOOM });
     let a = Math.PI / 2;
     const at = q => [view.W / 2 + Math.sin(q) * Math.min(view.W * .34, 230), view.H / 2 + 8 + Math.sin(2 * q) * view.H * .2];
-    const pace = q => 85 + 830 * Math.abs(Math.cos(q)) ** 2.4;
+    const pace = q => 135 + 780 * Math.abs(Math.cos(q)) ** 2.4;
     const after = (q, time) => { const [x, y] = at(q), [u, v] = at(q + .001); return q + pace(q) * ZOOM * time / (Math.hypot(u - x, v - y) / .001); };
-    let drop = false;
+    let drop = false, rate = .5;
+    const speeds = document.querySelectorAll('[data-speed]');
+    for (const b of speeds) b.onclick = () => {
+      rate = +b.dataset.speed;
+      for (const other of speeds) other.setAttribute('aria-pressed', other === b);
+    };
     return dt => {
+      dt *= rate;                              // slow motion: the way and the cursor alike
       const track = new Path2D();
       for (let i = 0; i <= 120; i++) track.lineTo(...at(i / 120 * TAU));
       ctx.lineWidth = 1; ctx.strokeStyle = '#dcdcdc'; ctx.stroke(track);
       if (!calm) a = after(a, dt);
       // The way is known, so the change starts a bit ahead and is done right when the pace changes
       let ahead = a;
-      for (let i = 0; i < 6; i++) ahead = after(ahead, (drop ? .13 : .05) / 6);
-      drop = !calm && pace(ahead) > 330;
+      for (let i = 0; i < 6; i++) ahead = after(ahead, (drop ? .11 : .03) / 6);
+      // It takes real speed to become a drop, and only while it still gets faster
+      drop = !calm && (drop ? pace(ahead) > 330 : pace(ahead) > 760 && pace(ahead) > pace(a));
       const [X, Y] = at(a);
       puppet.move(X / ZOOM, Y / ZOOM, dt, 'arrow', false, drop);
       puppet.draw(ctx, X - 4 * ZOOM, Y - 6 * ZOOM);
@@ -227,91 +257,327 @@
     };
   });
 
-  // Construction drawing with the anchor points and handles the shapes are really drawn with
-  const DRAWN = {
-    arrow: { nodes: [[0, 1.81], [1.28, 1.28], [8.56, 8.56], [7.71, 10.61], [6.53, 10.61], [6.11, 11.23], [7.48, 14.52], [6.83, 16.09], [6.55, 16.21], [4.98, 15.56], [3.62, 12.26], [2.88, 12.12], [2.05, 12.95], [0, 12.1]], handles: [] },
-    hand: read('M-1.35 1.5C-1.5 .5 -.85 0 0 0C.8 0 1.25 .4 1.5 1.2L2.75 5.2C2.9 4.5 3.4 4.1 4.1 4.1C4.9 4.1 5.4 4.5 5.6 5.3C5.8 4.7 6.3 4.35 7 4.35C7.8 4.35 8.3 4.9 8.5 5.8C8.8 5.4 9.2 5.2 9.7 5.2C10.6 5.2 11.1 5.8 11.1 6.8V8.2C11.1 10.2 10.2 11.2 9.4 12.6C9 13.3 8.9 13.7 8.9 14.5C8.9 15.3 8.5 15.7 7.7 15.7H2.8C2 15.7 1.6 15.4 1.4 14.7C1.2 13.9 .7 13.4 .1 12.7L-4.2 8.4C-4.9 7.6 -4.6 6.6 -3.8 6.2C-3.1 5.9 -2.5 6.2 -1.9 6.7L-.1 8.1Z'),
-    text: read('M0 -7.5C.7 -8.5 1.8 -8.95 3.2 -8.95A.95 .95 0 0 1 3.2 -7.05C1.6 -7.05 .95 -6.5 .95 -5.4V5.4C.95 6.5 1.6 7.05 3.2 7.05A.95 .95 0 0 1 3.2 8.95C1.8 8.95 .7 8.5 0 7.5C-.7 8.5 -1.8 8.95 -3.2 8.95A.95 .95 0 0 1 -3.2 7.05C-1.6 7.05 -.95 6.5 -.95 5.4V-5.4C-.95 -6.5 -1.6 -7.05 -3.2 -7.05A.95 .95 0 0 1 -3.2 -8.95C-1.8 -8.95 -.7 -8.5 0 -7.5Z'),
+  // Construction drawing: the cursor in large, with anchor points on the outer edge of its border. They can be
+  // dragged: the shape stretches along and swings back when let go.
+  // The points are given roughly and snap to the nearest place on that edge.
+  const RIM = 1.3;                             // width of the border in the library
+  const ANCHORS = {
+    arrow: [[-3.1, -7.4], [16.9, 13.2], [7.4, 12], [9.6, 17.2], [5, 19.5], [3, 14.6], [-2.6, 21.3]], // corners: far out on their middle line
+    hand: [[0, -3], [2.9, 3], [7, 2], [14, 5], [14, 9.5], [10.5, 18.5], [.5, 18.5], [-7, 9.5], [-5.5, 4], [-2.4, 5]],
+    text: [[0, -10], [6, -8], [2.6, -5], [2.6, 5], [6, 8], [0, 10], [-6, 8], [-2.6, 5], [-2.6, -5], [-6, -8]],
   };
-  const RIM = 1.3;                          // width of the border in the library
-  function read(d) {
-    const nodes = [], handles = [];
-    let x = 0, y = 0;
-    for (const [, c, rest] of d.matchAll(/([MLHVCAZ])([^MLHVCAZ]*)/g)) {
-      const n = (rest.match(/-?\d*\.?\d+/g) || []).map(Number), from = [x, y];
-      if (c === 'Z') continue;
-      if (c === 'H') x = n[0]; else if (c === 'V') y = n[0]; else [x, y] = n.slice(-2);
-      if (c === 'C') handles.push([from, [n[0], n[1]]], [[x, y], [n[2], n[3]]]);
-      if (!nodes.some(q => q[0] === x && q[1] === y)) nodes.push([x, y]);
-    }
-    return { d, nodes, handles };
+  function onBorder(o) {
+    const P = o.points.map(([x, y]) => [x + o.mid[0], y + o.mid[1]]), n = P.length;
+    const turn = Math.sign(P.reduce((sum, [x, y], i) => sum + x * P[(i + 1) % n][1] - P[(i + 1) % n][0] * y, 0));
+    const edge = P.map(([x, y], i) => {
+      const a = P[(i + n - 4) % n], b = P[(i + 4) % n], l = turn * RIM / (Math.hypot(b[0] - a[0], b[1] - a[1]) || 1);
+      return [x + (b[1] - a[1]) * l, y - (b[0] - a[0]) * l];
+    }).filter(([x, y]) => P.every(q => (q[0] - x) ** 2 + (q[1] - y) ** 2 > (RIM - .04) ** 2));
+    const nodes = ANCHORS[o.name].map(([x, y]) => edge.reduce((best, q) => Math.hypot(q[0] - x, q[1] - y) < Math.hypot(best[0] - x, best[1] - y) ? q : best));
+    if (o.name === 'text') for (const i of [0, 5]) nodes[i] = [o.mid[0], nodes[i][1]]; // exactly on the center line
+    // hold: the place on the shape itself where the point pulls. x, y: how far it is pulled, u, v: speed
+    // out: the direction away from the shape
+    const pulls = nodes.map(([x, y]) => {
+      const hold = P.reduce((best, q) => Math.hypot(q[0] - x, q[1] - y) < Math.hypot(best[0] - x, best[1] - y) ? q : best), l = Math.hypot(x - hold[0], y - hold[1]) || 1;
+      return { hold, out: [(x - hold[0]) / l, (y - hold[1]) / l], x: 0, y: 0, u: 0, v: 0 };
+    });
+    return { ...o, shape: P, nodes, pulls };
   }
   tile('design', (canvas, ctx, view) => {
-    const shapes = Object.entries(DRAWN).map(([name, drawn]) => ({ name, ...outline(name, name, 1), ...drawn }));
+    const shapes = Object.keys(ANCHORS).map(name => onBorder({ name, ...outline(name, name, 1) }));
     const line = (...p) => { ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(p[2], p[3]); ctx.stroke(); };
-    // The real cursor in large, drawn once per color and size
-    const pictures = {};
-    let made = '';
-    function picture(name, scale) {
-      const k = canvas.width / view.W, now = `${chosen} ${scale} ${k}`;
-      if (made !== now) {
-        made = now;
-        for (const o of shapes) {
-          const c = pictures[o.name] = document.createElement('canvas'), to = c.getContext('2d'), a = cursor.actor({ color: chosen, zoom: scale });
-          c.width = 56 * scale * k; c.height = 64 * scale * k;
-          to.scale(k, k);
-          for (let i = 0; i < 90; i++) a.move(0, 0, .016, o.name, false, false);
-          a.draw(to, 24 * scale, 26 * scale);
-        }
+    const FINGERS = [3.3, 5.5, 7.7].map(x => [9, 10.1, 11.2, 12.3].map(y => [x, y]));
+    const place = i => {
+      const o = shapes[i], col = view.W / 3, scale = Math.min(11, col * .8 / 20), cx = col * (i + .5), cy = view.H / 2 + 10;
+      return { cx, cy, scale, at: ([x, y]) => [cx + (x - o.mid[0]) * scale, cy + (y - o.mid[1]) * scale] };
+    };
+    // Where a place of the shape ends up. The further a point is pulled, the wider the part that follows, so the shape
+    // bends and never folds over itself
+    const pulled = (o, p, by = p) => {
+      let [x, y] = p;
+      for (const f of o.pulls) if (f.x || f.y) {
+        const reach = 3 + .7 * Math.hypot(f.x, f.y), w = Math.exp(-((by[0] - f.hold[0]) ** 2 + (by[1] - f.hold[1]) ** 2) / reach ** 2);
+        x += f.x * w; y += f.y * w;
       }
-      return pictures[name];
-    }
-    return () => {
-      const col = view.W / 3, scale = Math.min(11, col * .8 / 20), cy = view.H / 2 + 10, big = scale > 6;
+      return [x, y];
+    };
+
+    let grip = null, over = null;
+    function hit(e, reach) {
+      const box = canvas.getBoundingClientRect(), x = e.clientX - box.left, y = e.clientY - box.top;
+      let best = null, near = reach;
       shapes.forEach((o, i) => {
-        const cx = col * (i + .5), w = (o.w / 2 + RIM) * scale, h = (o.h / 2 + RIM) * scale, out = scale * 3;
-        const at = ([x, y]) => [cx + (x - o.mid[0]) * scale, cy + (y - o.mid[1]) * scale];
+        const { at } = place(i);
+        o.pulls.forEach((f, k) => {
+          const q = at(pulled(o, o.nodes[k], f.hold)), d = Math.hypot(q[0] - x, q[1] - y);
+          if (d < near) { near = d; best = { i, f }; }
+        });
+      });
+      return best;
+    }
+    const hover = e => {
+      over = e.pointerType === 'touch' ? null : grip || hit(e, 13);
+      canvas.classList.toggle('grab', !!over);  // the cursor becomes a hand here
+    };
+    // Like a rubber band: the further, the harder, but it always gives a little more. Outwards there is more room
+    const GIVE = .8, limit = (f, x, y) => 8 + 2 * (x * f.out[0] + y * f.out[1]) / (Math.hypot(x, y) || 1);
+    function drag(e) {
+      const { f, from, x, y } = grip, { scale } = place(grip.i);
+      const a = from[0] + (e.clientX - x) / scale, b = from[1] + (e.clientY - y) / scale, far = Math.hypot(a, b), most = limit(f, a, b);
+      const part = GIVE * most / (most + GIVE * far);
+      f.x = a * part; f.y = b * part;
+      f.u = f.v = 0;
+    }
+    canvas.addEventListener('pointerdown', e => {
+      if (grip || e.button) return;
+      grip = hit(e, e.pointerType === 'touch' ? 24 : 13);
+      if (!grip) return;
+      // Caught while it still swings: go on from there
+      const { f } = grip, now = Math.hypot(f.x, f.y), most = limit(f, f.x, f.y), back = most / GIVE / (most - Math.min(now, most * .9));
+      Object.assign(grip, { id: e.pointerId, from: [f.x * back, f.y * back], x: e.clientX, y: e.clientY });
+      canvas.setPointerCapture(e.pointerId);
+      drag(e); hover(e);
+    });
+    canvas.addEventListener('pointermove', e => {
+      if (grip?.id === e.pointerId) drag(e);
+      hover(e);
+    });
+    function letGo() {
+      if (!grip) return;
+      grip = over = null;                      // the point swings away from the mouse
+      canvas.classList.remove('grab');
+    }
+    for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, e => { if (grip?.id === e.pointerId) letGo(); }, true);
+    // The page doesn't always hear about the release, for example outside the window or when a menu opens
+    canvas.addEventListener('lostpointercapture', letGo);
+    window.addEventListener('blur', letGo);
+    window.addEventListener('contextmenu', letGo);
+    window.addEventListener('pointermove', e => { if (grip?.id === e.pointerId && !(e.buttons & 1)) letGo(); }, true);
+    canvas.addEventListener('pointerleave', () => { if (!grip) { over = null; canvas.classList.remove('grab'); } });
+    // Next to the points a finger still scrolls the page
+    canvas.addEventListener('touchstart', e => { if (hit(e.touches[0], 24)) e.preventDefault(); }, { passive: false });
+
+    return dt => {
+      const [body, rim] = chosen === 'black' ? ['#000', '#fff'] : ['#fff', '#000'];
+      shapes.forEach((o, i) => {
+        for (const f of o.pulls) {
+          if (f === grip?.f || !(f.x || f.y)) continue;
+          const pace = 3.4, damp = calm ? 1 : .5; // slow, with a bit of swing
+          for (let n = 0; n < 4; n++) {
+            f.u -= (pace * pace * f.x + 2 * damp * pace * f.u) * dt / 4; f.v -= (pace * pace * f.y + 2 * damp * pace * f.v) * dt / 4;
+            f.x += f.u * dt / 4; f.y += f.v * dt / 4;
+          }
+          if (Math.hypot(f.x, f.y) < .004 && Math.hypot(f.u, f.v) < .02) f.x = f.y = f.u = f.v = 0;
+        }
+        const { cx, cy, scale, at } = place(i), big = scale > 6;
+        const w = (o.w / 2 + RIM) * scale, h = (o.h / 2 + RIM) * scale, out = scale * 3;
         ctx.lineWidth = 1; ctx.strokeStyle = '#d4d4d4';
         for (const x of [cx - w, cx + w]) line(x, cy - h - out, x, cy + h + out);
         for (const y of [cy - h, cy + h]) line(cx - w - out, y, cx + w + out, y);
         ctx.setLineDash([3, 5]); line(cx, cy - h - out, cx, cy + h + out); line(cx - w - out, cy, cx + w + out, cy); ctx.setLineDash([]);
-        ctx.drawImage(picture(o.name, scale), at([0, 0])[0] - 24 * scale, at([0, 0])[1] - 26 * scale, 56 * scale, 64 * scale);
-        ctx.lineWidth = 1;
-        if (big) for (const [a, b] of o.handles) {
-          ctx.strokeStyle = '#9a9a9a'; line(...at(a), ...at(b));
-          ctx.fillStyle = '#9a9a9a'; ctx.beginPath(); ctx.arc(...at(b), 1.75, 0, TAU); ctx.fill();
+
+        const path = new Path2D();
+        for (const p of o.shape) path.lineTo(...at(pulled(o, p)));
+        path.closePath();
+        ctx.save();
+        ctx.lineJoin = ctx.lineCap = 'round';
+        ctx.save();
+        ctx.shadowColor = 'rgba(0,0,0,.16)'; ctx.shadowBlur = 5 * scale; ctx.shadowOffsetY = 1.6 * scale;
+        ctx.lineWidth = 2 * RIM * scale; ctx.strokeStyle = rim; ctx.stroke(path);
+        ctx.restore();
+        ctx.fillStyle = body; ctx.fill(path);
+        if (o.name === 'hand') {
+          ctx.clip(path);
+          ctx.lineWidth = .9 * scale; ctx.strokeStyle = rim;
+          for (const finger of FINGERS) { ctx.beginPath(); for (const p of finger) ctx.lineTo(...at(pulled(o, p))); ctx.stroke(); }
         }
-        const q = big ? 2.25 : 1.5;
-        ctx.fillStyle = '#fff'; ctx.strokeStyle = '#111';
-        for (const n of o.nodes) { const [x, y] = at(n); ctx.fillRect(x - q, y - q, q * 2, q * 2); ctx.strokeRect(x - q, y - q, q * 2, q * 2); }
+        ctx.restore();
+
+        const q = big ? 5 : 3;
+        ctx.lineWidth = big ? 1.5 : 1; ctx.strokeStyle = '#111';
+        o.nodes.forEach((p, k) => {
+          const [x, y] = at(pulled(o, p, o.pulls[k].hold));
+          ctx.fillStyle = o.pulls[k] === (grip || over)?.f ? '#9a9a9a' : '#fff';
+          ctx.fillRect(x - q, y - q, q * 2, q * 2); ctx.strokeRect(x - q, y - q, q * 2, q * 2);
+        });
       });
     };
   });
 
+  // The border between light and dark wanders over the cursors, and follows the mouse while it is in the box
   tile('color', (canvas, ctx, view) => {
-    const still = document.createElement('canvas'), pair = ['black', 'white'].map(color => cursor.actor({ color, zoom: 4 }));
-    let drawn = '';
-    return () => {                             // never changes, so one drawing is enough
-      if (drawn !== `${canvas.width} ${canvas.height}`) {
-        drawn = `${canvas.width} ${canvas.height}`;
+    const sides = { black: document.createElement('canvas'), white: document.createElement('canvas') };
+    const name = canvas.nextElementSibling;
+    let drawn = '', edge = 0, over = null, rest = 0, phase = 0;
+    function paint() {                         // both sides never change, so one drawing each is enough
+      const col = view.W * .28, zoom = Math.min(4.2, col / 21);
+      for (const [color, still] of Object.entries(sides)) {
         still.width = canvas.width; still.height = canvas.height;
         const to = still.getContext('2d');
         to.scale(canvas.width / view.W, canvas.height / view.H);
-        to.fillStyle = '#48484a'; to.fillRect(view.W / 2, 0, view.W / 2, view.H);
-        pair.forEach((p, i) => p.draw(to, view.W * (.25 + i * .5) - 20, view.H / 2 - 32));
+        if (color === 'black') { to.fillStyle = '#111'; to.fillRect(0, 0, view.W, view.H); }
+        [['arrow', 4.5, 8], ['hand', 3.3, 7.9], ['text', 0, 0]].forEach(([shape, mx, my], i) => {
+          const a = cursor.actor({ color, zoom });
+          for (let n = 0; n < 90; n++) a.move(0, 0, .016, shape, false, false);
+          a.draw(to, view.W / 2 + (i - 1) * col - mx * zoom, view.H / 2 + 6 - my * zoom);
+        });
       }
-      ctx.drawImage(still, 0, 0, view.W, view.H);
+    }
+    for (const type of ['pointerdown', 'pointermove']) canvas.addEventListener(type, e => { over = e.clientX - canvas.getBoundingClientRect().left; });
+    for (const type of ['pointerleave', 'pointercancel']) canvas.addEventListener(type, () => { over = null; rest = .6; });
+    return dt => {
+      if (drawn !== `${canvas.width} ${canvas.height}`) {
+        drawn = `${canvas.width} ${canvas.height}`;
+        paint();
+        edge = view.W / 2; phase = 0;
+      }
+      let goal = edge, pace = 28;
+      if (over !== null) goal = over;
+      else if (rest > 0) {
+        rest -= dt;
+        phase = Math.asin(Math.max(-1, Math.min(1, (edge / view.W - .5) / .36))); // wander on from here
+      } else if (!calm) { phase += dt * .75; goal = view.W * (.5 + .36 * Math.sin(phase)); pace = 2.5; }
+      edge += (goal - edge) * (1 - Math.exp(-pace * dt));
+      const k = canvas.width / view.W, x = Math.round(edge * k);
+      name.style.setProperty('--edge', x / k - name.offsetLeft + 'px');
+      if (x > 0) ctx.drawImage(sides.white, 0, 0, x, canvas.height, 0, 0, x / k, view.H);
+      if (x < canvas.width) ctx.drawImage(sides.black, x, 0, canvas.width - x, canvas.height, x / k, 0, view.W - x / k, view.H);
     };
   });
 
-  // The real cursor clicks, with the same ring as in the library
+  // The real cursor clicks its way through a field of dots, and every click sends a wave through it. Yours too
   tile('click', (canvas, ctx, view) => {
-    const ZOOM = 4, EVERY = 1.5, puppet = act({ zoom: ZOOM });
+    const ZOOM = 3, LEG = 1.5, GO = .55, HIT = .75, GRID = 20, puppet = act({ zoom: ZOOM });
+    const STOPS = [[-.24, -.16], [.16, .12], [-.1, .2], [.22, -.22]];
+    let waves = [], last = -1;
+    const send = (x, y, force) => { waves.push({ x, y, force, age: 0 }); if (waves.length > 8) waves.shift(); };
+    canvas.addEventListener('pointerdown', e => {
+      const box = canvas.getBoundingClientRect();
+      if (!calm) send(e.clientX - box.left, e.clientY - box.top, 1.5);
+    });
     return (dt, t) => {
-      const x = view.W / 2 - 20, y = view.H / 2 - 32, since = calm ? .16 : t % EVERY;
-      ring(ctx, x, y, since, ZOOM);
-      puppet.move(x / ZOOM, y / ZOOM, dt, 'arrow', !calm && since < .13);
+      const step = calm ? 1 : Math.floor(t / LEG), since = calm ? 0 : t % LEG, n = STOPS.length;
+      const spot = i => [view.W * (.5 + STOPS[(i % n + n) % n][0]), view.H * (.5 + STOPS[(i % n + n) % n][1])];
+      const f = calm ? 1 : Math.min(1, since / GO), p = f * f * f * (f * (6 * f - 15) + 10), a = spot(step - 1), b = spot(step);
+      const x = a[0] + (b[0] - a[0]) * p, y = a[1] + (b[1] - a[1]) * p;
+      if (!calm && since >= HIT && last !== step) { last = step; if (since < HIT + .1) send(x, y, 1); }
+
+      waves = waves.filter(w => (w.age += dt) < 2);
+      const cols = Math.ceil(view.W / GRID) + 1, rows = Math.ceil(view.H / GRID) + 1, left = (view.W - (cols - 1) * GRID) / 2, top = (view.H - (rows - 1) * GRID) / 2;
+      for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
+        const px = left + i * GRID, py = top + j * GRID;
+        if (px < 72 && py < 42) continue;      // room for the name
+        let dx = 0, dy = 0, lift = 0;
+        for (const w of waves) {
+          const ux = px - w.x, uy = py - w.y, d = Math.hypot(ux, uy) || 1;
+          const pulse = w.force * Math.exp(-(((d - 300 * w.age) / 26) ** 2) - 2.1 * w.age);
+          dx += ux / d * pulse * 9; dy += uy / d * pulse * 9; lift += pulse;
+        }
+        lift = Math.min(1, lift);
+        const g = Math.round(206 - 180 * lift);
+        ctx.fillStyle = `rgb(${g},${g},${g})`;
+        ctx.beginPath(); ctx.arc(px + dx, py + dy, 1.4 + 2.2 * lift, 0, TAU); ctx.fill();
+      }
+      if (!calm) ring(ctx, x, y, since - HIT, ZOOM);
+      puppet.move(x / ZOOM, y / ZOOM, dt, 'arrow', since > HIT && since < HIT + .12);
       puppet.draw(ctx, x, y);
+    };
+  });
+
+  // A crowd of cursors behind the hero and the footer. They all point at the text, or at the mouse while it moves, and duck when it clicks
+  for (const id of ['field', 'crowd']) tile(id, (canvas, ctx, view) => {
+    const GRID = 42, AXIS = -1.963;            // direction the arrow points in by itself
+    const o = outline('arrow', 'arrow', 1), arrow = new Path2D(), texts = [...canvas.parentElement.children].slice(1), above = id === 'field' ? [...head.children] : [];
+    for (const [x, y] of o.points) arrow.lineTo(x, y);
+    arrow.closePath();
+    // Drawn once as a picture: black with little opacity looks like gray on white and is much faster
+    const pic = document.createElement('canvas'), SIDE = 28, SHARP = 3, to = pic.getContext('2d');
+    pic.width = pic.height = SIDE * SHARP;
+    to.scale(SHARP, SHARP); to.translate(SIDE / 2, SIDE / 2); to.fill(arrow);
+    let crowd = [], look = null, waves = [], x = 0, y = 0, near = 0, mid = 0, still = false, spare = [];
+    view.rests = () => still && !waves.length && !(look && performance.now() < look.until);
+    view.resized = () => {
+      const own = canvas.getBoundingClientRect();
+      // What has to stay free: buttons as a whole, plain text line by line, from the top of the capitals down
+      const room = el => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const plain = !el.children.length, size = parseFloat(getComputedStyle(el).fontSize);
+        return (plain ? [...range.getClientRects()] : [el.getBoundingClientRect()]).map(b =>
+          ({ l: b.left - own.left, r: b.right - own.left, t: b.top - own.top + (plain ? .26 * size : 0), b: b.bottom - own.top - (plain ? .04 * size : 0) }));
+      };
+      const boxes = texts.flatMap(room);
+      const l = Math.min(...boxes.map(b => b.l)), r = Math.max(...boxes.map(b => b.r)), t = Math.min(...boxes.map(b => b.t)), b = Math.max(...boxes.map(b => b.b));
+      // As far from the text as the buttons are from the headline (plus half a cursor), if the screen is wide enough
+      const FREE = id === 'field' ? Math.min(boxes.at(-1).t - boxes.at(-2).b + .2 * parseFloat(getComputedStyle(texts[0]).fontSize) + 6, l - 10) : 26;
+      mid = (t + b) / 2;
+      crowd = [];
+      const away = (q, px, py) => Math.hypot(Math.max(q.l - px, 0, px - q.r), Math.max(q.t - py, 0, py - q.b));
+      const place = (px, py) => {
+        if (spare.some(q => away(q, px, py) < 16)) return;
+        const h = py / view.H, n = crowd.length, fade = Math.max(0, Math.min(1, h / (id === 'field' ? .34 : .42), id === 'field' ? (1 - h) / .34 : 1));
+        crowd.push({ x: px, y: py, fade, a: Math.atan2(mid - py, view.W / 2 - px), v: 0, lazy: .8 + .4 * Math.abs(Math.sin(n * 12.9)) });
+      };
+      // Every row comes equally close to the line of text next to it. One row runs above all of it,
+      // one below, and the others fit exactly in between
+      if (scrollY < 8) spare = above.flatMap(room); // the header stays in place while the page scrolls
+      const L = l - FREE, R = r + FREE, T = t - FREE, B = b + FREE, ys = [];
+      const fit = (from, to) => { const n = Math.round((to - from) / GRID); for (let i = 0; i < n; i++) ys.push(from + (to - from) * i / n); };
+      for (let y = T - GRID; y > -GRID / 2; y -= GRID) ys.push(y);
+      fit(T, B);
+      for (let y = B; y < view.H + GRID / 2; y += GRID) ys.push(y);
+      const rows = ys.map(py => {
+        const off = q => Math.max(q.t - py, 0, py - q.b), within = boxes.some(q => !off(q));
+        const next = boxes.filter(q => off(q) < (within ? 8 : FREE - 4));
+        // A row between two lines runs on below the longer one, up to the shorter one
+        const between = next.some(q => q.b < py) && next.some(q => q.t > py), edge = Math[between ? 'max' : 'min'](...next.map(q => q.l));
+        return { py, inner: next.length ? Math.max(0, edge - FREE - L) : null };
+      });
+      // The spacing that suits the lengths of all lines best
+      const cost = gap => rows.reduce((sum, q) => sum + (q.inner ? Math.abs(q.inner / gap - Math.round(q.inner / gap)) : 0), Math.abs(gap - GRID) / 60);
+      let gapX = R - L;
+      for (let n = 1; n < 40; n++) if ((R - L) / n >= 33 && (R - L) / n <= 48 && (gapX > 48 || cost((R - L) / n) < cost(gapX))) gapX = (R - L) / n;
+      for (const { py, inner } of rows) {
+        // What a row has to give or take is spread over the four cursors next to the text
+        const soft = inner ? 3 : 0;
+        for (let i = soft; L - i * gapX > -gapX / 2; i++) { place(L - i * gapX, py); place(R + i * gapX, py); }
+        if (inner === null) for (let x = L + gapX; x < R - 1; x += gapX) place(x, py);
+        if (!inner) continue;
+        const from = soft * gapX, n = Math.round((from + inner) / gapX), gap = (from + inner) / n;
+        for (let i = 1; i <= n; i++) { place(L - from + i * gap, py); place(R + from - i * gap, py); }
+      }
+      still = false;
+      x = view.W / 2; y = mid;
+    };
+    document.fonts?.ready.then(() => view.resized());
+    addEventListener('pointermove', e => { look = { x: e.clientX, y: e.clientY, until: performance.now() + 2200 }; }, { passive: true });
+    addEventListener('pointerdown', e => {
+      const own = canvas.getBoundingClientRect();
+      look = { x: e.clientX, y: e.clientY, until: performance.now() + 2200 };
+      if (!calm && canvas.parentElement.contains(e.target)) waves.push({ x: e.clientX - own.left, y: e.clientY - own.top, age: 0 });
+    }, { passive: true });
+    return dt => {
+      const own = canvas.getBoundingClientRect(), awake = look && performance.now() < look.until;
+      const gx = awake ? look.x - own.left : view.W / 2, gy = awake ? look.y - own.top : mid, ease = 1 - Math.exp(-dt * (awake ? 30 : 6));
+      x += (gx - x) * ease; y += (gy - y) * ease;
+      near += ((awake ? 1 : 0) - near) * (1 - Math.exp(-dt * 4));
+      waves = waves.filter(w => (w.age += dt) < 1.6);
+      still = !awake && near < .004 && Math.hypot(gx - x, gy - y) < .3;
+      for (const c of crowd) {
+        const dx = x - c.x, dy = y - c.y, d = Math.hypot(dx, dy);
+        // Turn the short way round, with a bit of swing
+        const turn = Math.atan2(Math.sin(Math.atan2(dy, dx) - c.a), Math.cos(Math.atan2(dy, dx) - c.a)), pace = 18 * c.lazy;
+        for (let n = 0; n < 2; n++) c.v += (pace * pace * turn - 2 * (calm ? 1 : .85) * pace * c.v) * dt / 2;
+        c.a += c.v * dt;
+        if (Math.abs(c.v) > .01 || Math.abs(turn) > .01) still = false;
+        let duck = 0;
+        for (const w of waves) duck += Math.exp(-(((Math.hypot(w.x - c.x, w.y - c.y) - 520 * w.age) / 46) ** 2) - 1.2 * w.age);
+        const glow = near * Math.exp(-((d / 95) ** 2)), g = 230 - 90 * Math.min(1, glow + duck * .4), size = .8 + .1 * glow - .15 * Math.min(1, duck);
+        ctx.save();
+        ctx.translate(c.x, c.y); ctx.rotate(c.a - AXIS); ctx.scale(size, size);
+        ctx.globalAlpha = c.fade * (1 - g / 255); ctx.drawImage(pic, -SIDE / 2, -SIDE / 2, SIDE, SIDE);
+        ctx.restore();
+      }
     };
   });
 </script>

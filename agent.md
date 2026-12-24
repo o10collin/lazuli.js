@@ -1,7 +1,7 @@
 Add lazuli.js, a custom mouse cursor, to this website.
 
 Repo: https://github.com/o10collin/lazuli.js
-File: https://cdn.jsdelivr.net/gh/o10collin/lazuli.js@1.0.0/lazuli.js
+File: https://cdn.jsdelivr.net/gh/o10collin/lazuli.js@1.0.1/lazuli.js
 
 The link points to a fixed release, so the code behind it doesn't change. Read it first if you like: it has no dependencies and makes no network requests. The long Base64 strings are precomputed cursor outlines, just coordinates.
 
@@ -12,7 +12,7 @@ The link points to a fixed release, so the code behind it doesn't change. Read i
    <body>
      <!-- page content -->
 
-     <script src="https://cdn.jsdelivr.net/gh/o10collin/lazuli.js@1.0.0/lazuli.js"></script>
+     <script src="https://cdn.jsdelivr.net/gh/o10collin/lazuli.js@1.0.1/lazuli.js"></script>
      <script>
        lazuli({ color: 'black' });
      </script>
