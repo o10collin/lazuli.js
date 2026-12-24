@@ -31,11 +31,21 @@ The link points to a fixed release, so the code behind it doesn't change. Read i
      </script>
      ```
    - If the site has its own theme switch, set `cursor.color` when the theme changes, and once on load.
-4. If the site already has a custom cursor, ask me before removing it.
-5. If the site sends a Content Security Policy, make sure it allows scripts from `https://cdn.jsdelivr.net`, inline styles and `data:` images. Show me the change before loosening anything.
-6. Credit the project. Add this to the existing credits, about or imprint page, or to a "Credits" section in the README if there is none:
+4. Everything else is optional. Only change it if I ask:
+
+   ```js
+   lazuli({
+     ring: false,       // no ring on click
+     caret: false,      // normal caret in text fields
+     hand: 'a, button', // where the hand shows, replaces the default list
+     text: 'p, h1',     // where the I-beam shows, replaces the default list
+   });
+   ```
+5. If the site already has a custom cursor, ask me before removing it.
+6. If the site sends a Content Security Policy, make sure it allows scripts from `https://cdn.jsdelivr.net`, inline styles and `data:` images. Show me the change before loosening anything.
+7. Credit the project. Add this to the existing credits, about or imprint page, or to a "Credits" section in the README if there is none:
 
    ```md
    Cursor: [lazuli.js](https://github.com/o10collin/lazuli.js)
    ```
-7. Open the site and check that the cursor shows up, that links and text fields still work, and that the console has no errors. Then tell me which files you changed and where the credit is.
+8. Open the site and check that the cursor shows up, that links and text fields still work, and that the console has no errors. Then tell me which files you changed and where the credit is.
